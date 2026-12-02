@@ -509,6 +509,23 @@
     const COIN_SVG = '<svg class="coin" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#f4b400" stroke="#b8860b" stroke-width="1.5"/><circle cx="12" cy="12" r="8" fill="none" stroke="#fff3c4" stroke-width="1.2"/><text x="12" y="16.3" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="11" fill="#7a5600">K</text></svg>';
     let extrato = [];
     try { extrato = JSON.parse(localStorage.getItem("sedm_kcoin_" + aluno.usuario)) || []; } catch (e) {}
+    // Atividades feitas antes de o KCOIN existir: paga as moedas uma vez, pela nota já obtida
+    (function () {
+      let mudou = false;
+      Object.keys(resultados).forEach(idA => Object.keys(resultados[idA]).forEach(hb => {
+        const r = resultados[idA][hb];
+        if (!r || r.moedas !== undefined || !KCOIN_VALOR[hb]) return;
+        const m = r.nota === null || r.nota === undefined ? KCOIN_VALOR[hb] : Math.round(KCOIN_VALOR[hb] * r.nota / 10);
+        r.moedas = m; mudou = true;
+        if (m > 0) extrato.push({ a: idA, h: hb, m, t: new Date().toISOString() });
+      }));
+      if (mudou) {
+        try {
+          localStorage.setItem("sedm_res_" + aluno.usuario, JSON.stringify(resultados));
+          localStorage.setItem("sedm_kcoin_" + aluno.usuario, JSON.stringify(extrato));
+        } catch (e) {}
+      }
+    })();
     const zerado = (window.KCOIN_ZERADOS || {})[aluno.usuario] || "";
     const banco = extrato.filter(e => e.t > zerado).reduce((s, e) => s + e.m, 0);
     document.getElementById("statKcoin").innerHTML = COIN_SVG + " " + banco;
