@@ -120,6 +120,15 @@
     .result .score { font-family: "Bricolage Grotesque", sans-serif; font-size: 56px; font-weight: 800; line-height: 1; }
     .result .score small { font-size: 22px; color: var(--ink-soft); }
     .result p { color: var(--ink-soft); margin: 8px 0 16px; }
+    .coin { width: 1.15em; height: 1.15em; vertical-align: -0.2em; display: inline-block; }
+
+    .kc-box { background: #fff8e1; border: 2px solid #f4b400; border-radius: 14px; padding: 14px; margin: 4px auto 16px; max-width: 460px; text-align: left; }
+    .kc-ganho { font-family: "Bricolage Grotesque", sans-serif; font-size: 26px; font-weight: 800; color: #7a5600; }
+    .kc-msg { font-size: 14px; color: #6b5200; margin: 4px 0 10px; }
+    .kc-bar { height: 12px; background: #fff; border: 1.5px solid #f4b400; border-radius: 999px; overflow: hidden; }
+    .kc-bar > div { height: 100%; background: linear-gradient(90deg, #f4b400, #ffd54f); }
+    .kc-banco { display: flex; justify-content: space-between; font-weight: 800; font-size: 14px; color: #7a5600; margin-top: 6px; }
+    .kc-tag { display: inline-flex; align-items: center; gap: 5px; background: #fff8e1; border: 1.5px solid #f4b400; color: #7a5600; font-weight: 800; font-size: 13px; border-radius: 999px; padding: 3px 10px; margin-top: 6px; }
 
     .erro { text-align: center; padding: 40px 16px; }
     .erro h2 { font-size: 22px; margin-bottom: 8px; }
@@ -145,7 +154,9 @@
 
   <main id="app"></main>
 
-  <script src="semanas.js"></script>
+  <script>/* Carrega sempre a versão mais nova (o GitHub Pages guarda cópias por até 10 minutos) */
+  document.write('<script src="semanas.js?v=' + Date.now() + '"><\/script>');</script>
+  <script>document.write('<script src="kcoin.js?v=' + Date.now() + '"><\/script>');</script>
   <script>
     const HABS = {
       listening: { nome: "Listening", pt: "Escuta", svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 14v-2a9 9 0 0 1 18 0v2"/><path d="M21 15a2 2 0 0 1-2 2h-1v-6h1a2 2 0 0 1 2 2z"/><path d="M3 15a2 2 0 0 0 2 2h1v-6H5a2 2 0 0 0-2 2z"/></svg>' },
@@ -155,6 +166,20 @@
     };
     const ICON_PLAY = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg>';
     const ICON_MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1"/><path d="M12 18v4"/></svg>';
+
+
+    /* ---------- KCOIN ----------
+       16 atividades por mês (4 semanas x 4 habilidades) valem no máximo 100 KCOIN:
+       Listening 6, Reading 6, Writing 6, Speaking 7 -> 25 por semana -> 100 por mês.
+       100 KCOIN = 2 pontos. Cada atividade paga uma vez, pela melhor nota. */
+    const KCOIN_VALOR = { listening: 6, reading: 6, writing: 6, speaking: 7 };
+    const KCOIN_TROCA = 100;
+    const COIN_SVG = '<svg class="coin" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#f4b400" stroke="#b8860b" stroke-width="1.5"/><circle cx="12" cy="12" r="8" fill="none" stroke="#fff3c4" stroke-width="1.2"/><text x="12" y="16.3" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="11" fill="#7a5600">K</text></svg>';
+    function extratoKcoin(id) { try { return JSON.parse(localStorage.getItem("sedm_kcoin_" + id)) || []; } catch (e) { return []; } }
+    function bancoKcoin(id) {
+      const zerado = (window.KCOIN_ZERADOS || {})[id] || "";
+      return extratoKcoin(id).filter(e => e.t > zerado).reduce((s, e) => s + e.m, 0);
+    }
 
     const app = document.getElementById("app");
     const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -180,7 +205,7 @@
       else if (!ehTeste && !entrada.turmas.includes(aluno.turma)) erro("Atividade de outra turma", "Esta atividade não foi liberada para a sua turma.");
       else {
         const s = document.createElement("script");
-        s.src = entrada.arquivo;
+        s.src = entrada.arquivo + "?v=" + Date.now();
         s.onload = () => { const a = (window.ATIVIDADES || {})[idAtiv]; a && a.secoes[hab] ? montar(a) : erro("Atividade incompleta", "Esta parte da atividade ainda não foi publicada."); };
         s.onerror = () => erro("Não foi possível abrir a atividade", "Verifique a internet e tente de novo.");
         document.body.appendChild(s);
@@ -213,7 +238,8 @@
       document.title = "Share English DM | " + H.nome;
       const textoCompleto = a.texto ? a.texto.titulo + ". " + a.texto.paragrafos.join(" ") : "";
 
-      let html = '<div class="head"><div class="icon">' + H.svg + '</div><div><h1>' + H.nome + '</h1><p>' + esc(a.titulo) + ' · ' + esc(a.periodo) + '</p></div></div>';
+      let html = '<div class="head"><div class="icon">' + H.svg + '</div><div><h1>' + H.nome + '</h1><p>' + esc(a.titulo) + ' · ' + esc(a.periodo) + '</p>' +
+        '<span class="kc-tag">' + COIN_SVG + ' Vale até ' + KCOIN_VALOR[hab] + ' KCOIN</span></div></div>';
 
       if (a.vocabulario && a.vocabulario.length) {
         html += '<details class="panel"><summary>Vocabulário da semana</summary><div class="inner"><div class="vocab">' +
@@ -454,14 +480,37 @@
       const anterior = todos[idAtiv][hab];
       const melhor = anterior && anterior.nota !== null && (nota === null || anterior.nota > nota) ? anterior.nota : nota;
       todos[idAtiv][hab] = { nota: melhor, ultima: nota, acertos: Math.round(pontos * 10) / 10, total, livres, feitaEm: new Date().toISOString(), tentativas: (anterior ? anterior.tentativas || 1 : 0) + 1 };
+      // ---- KCOIN: paga a diferença quando a nota melhora (cada atividade paga uma vez) ----
+      const valor = KCOIN_VALOR[hab];
+      const moedasAgora = nota === null ? valor : Math.round(valor * nota / 10);
+      const jaGanhas = anterior && anterior.moedas ? anterior.moedas : 0;
+      const ganho = Math.max(0, moedasAgora - jaGanhas);
+      todos[idAtiv][hab].moedas = Math.max(moedasAgora, jaGanhas);
       gravarJSON(chave, todos);
+      if (ganho > 0) {
+        const ext = extratoKcoin(aluno.usuario);
+        ext.push({ a: idAtiv, h: hab, m: ganho, t: new Date().toISOString() });
+        gravarJSON("sedm_kcoin_" + aluno.usuario, ext);
+      }
+      const banco = bancoKcoin(aluno.usuario);
+      const kcMsg = ganho > 0
+        ? (jaGanhas ? "Você melhorou a nota e ganhou mais moedas!" : "Moedas depositadas no seu banco.")
+        : (jaGanhas ? "Você já tinha ganhado as moedas desta atividade. Sua melhor tentativa vale " + todos[idAtiv][hab].moedas + " KCOIN." : "Acerte mais questões para ganhar KCOIN.");
+      const kcTroca = banco >= KCOIN_TROCA
+        ? "Você já pode trocar 100 KCOIN por 2 pontos! Fale com o professor."
+        : "Faltam " + (KCOIN_TROCA - banco) + " KCOIN para trocar por 2 pontos.";
+      const kcHtml = '<div class="kc-box"><div class="kc-ganho">' + COIN_SVG + ' +' + ganho + ' KCOIN</div>' +
+        '<div class="kc-msg">' + kcMsg + '</div>' +
+        '<div class="kc-bar"><div style="width:' + Math.min(100, banco) + '%"></div></div>' +
+        '<div class="kc-banco"><span>Seu banco: ' + banco + ' KCOIN</span><span>' + Math.min(banco, KCOIN_TROCA) + '/100</span></div>' +
+        '<div class="kc-msg" style="margin:6px 0 0">' + kcTroca + '</div></div>';
 
       document.getElementById("acoes").style.display = "none";
       const res = document.getElementById("result");
       const frase = nota === null ? "Atividade entregue." : nota >= 9 ? "Excellent!" : nota >= 7 ? "Good job!" : nota >= 5 ? "Nice try! Revise o que ficou em vermelho." : "Keep practicing! Revise e tente de novo.";
       res.innerHTML = (nota === null ? '<div class="score">✓</div>' : '<div class="score">' + String(nota).replace(".", ",") + '<small>/10</small></div>') +
         '<p>' + frase + (total ? ' Você acertou ' + String(Math.round(pontos * 10) / 10).replace(".", ",") + ' de ' + total + '.' : '') +
-        (livres.length ? ' As respostas livres foram guardadas para o professor.' : '') + '</p>' +
+        (livres.length ? ' As respostas livres foram guardadas para o professor.' : '') + '</p>' + kcHtml +
         '<div class="actions" style="justify-content:center"><a class="btn" href="atividades.html" style="text-decoration:none">Voltar para a semana</a>' +
         '<button class="btn sec" onclick="location.reload()">Refazer</button></div>';
       res.classList.add("show");

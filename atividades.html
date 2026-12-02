@@ -197,6 +197,15 @@
     }
     .stat strong { display: block; font-family: "Bricolage Grotesque", sans-serif; font-size: 22px; font-weight: 800; }
     .stat span { font-size: 12px; color: var(--ink-soft); font-weight: 700; }
+    .coin { width: 1.15em; height: 1.15em; vertical-align: -0.2em; display: inline-block; }
+
+    .stat.kc { background: #fff8e1; border-color: #f4b400; }
+    .stat.kc strong { color: #7a5600; }
+    .kc-faixa { display: flex; align-items: center; gap: 12px; background: #fff8e1; border: 2px solid #f4b400; border-radius: 14px; padding: 10px 14px; margin-bottom: 20px; }
+    .kc-faixa .txt { font-weight: 800; font-size: 14px; color: #7a5600; white-space: nowrap; }
+    .kc-faixa .bar { flex: 1; height: 12px; background: #fff; border: 1.5px solid #f4b400; border-radius: 999px; overflow: hidden; }
+    .kc-faixa .bar > div { height: 100%; background: linear-gradient(90deg, #f4b400, #ffd54f); }
+    .badge.kc { background: #fff8e1; color: #7a5600; }
 
     /* ---------- Semana atual ---------- */
     .week {
@@ -365,10 +374,13 @@
         </div>
       </div>
       <div class="stats">
+        <div class="stat kc"><strong id="statKcoin">0</strong><span>KCOIN no banco</span></div>
         <div class="stat"><strong id="statFeitas">0</strong><span>atividades feitas</span></div>
         <div class="stat"><strong id="statMedia">-</strong><span>sua média</span></div>
       </div>
     </section>
+
+    <div class="kc-faixa" id="kcFaixa"><span class="txt" id="kcTxt"></span><div class="bar"><div id="kcBar" style="width:0%"></div></div><span class="txt" id="kcMeta"></span></div>
 
     <!-- Semana atual -->
     <section class="empty-week" id="emptyWeek">
@@ -430,7 +442,9 @@
     </div>
   </div>
 
-  <script src="semanas.js"></script>
+  <script>/* Carrega sempre a versão mais nova (o GitHub Pages guarda cópias por até 10 minutos) */
+  document.write('<script src="semanas.js?v=' + Date.now() + '"><\/script>');</script>
+  <script>document.write('<script src="kcoin.js?v=' + Date.now() + '"><\/script>');</script>
   <script>
     /* ============================================================
        CONFIGURAÇÃO
@@ -489,6 +503,18 @@
     let feitas = 0, soma = 0, comNota = 0;
     SEMANAS_TURMA.forEach(sem => Object.values(resultados[sem.id] || {}).forEach(r => { feitas++; if (r.nota !== null && r.nota !== undefined) { soma += r.nota; comNota++; } }));
     document.getElementById("statFeitas").textContent = feitas;
+
+    // ---- KCOIN (16 atividades por mês valem até 100; 100 KCOIN = 2 pontos) ----
+    const KCOIN_VALOR = { listening: 6, reading: 6, writing: 6, speaking: 7 };
+    const COIN_SVG = '<svg class="coin" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#f4b400" stroke="#b8860b" stroke-width="1.5"/><circle cx="12" cy="12" r="8" fill="none" stroke="#fff3c4" stroke-width="1.2"/><text x="12" y="16.3" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="11" fill="#7a5600">K</text></svg>';
+    let extrato = [];
+    try { extrato = JSON.parse(localStorage.getItem("sedm_kcoin_" + aluno.usuario)) || []; } catch (e) {}
+    const zerado = (window.KCOIN_ZERADOS || {})[aluno.usuario] || "";
+    const banco = extrato.filter(e => e.t > zerado).reduce((s, e) => s + e.m, 0);
+    document.getElementById("statKcoin").innerHTML = COIN_SVG + " " + banco;
+    document.getElementById("kcTxt").innerHTML = COIN_SVG + " " + banco + " KCOIN";
+    document.getElementById("kcBar").style.width = Math.min(100, banco) + "%";
+    document.getElementById("kcMeta").textContent = banco >= 100 ? "Pode trocar por 2 pontos!" : "faltam " + (100 - banco) + " para 2 pontos";
     document.getElementById("statMedia").textContent = comNota ? fmt(soma / comNota) : "-";
 
     // ---- Semana em destaque (a mais recente, ou a escolhida na lista) ----
@@ -507,7 +533,7 @@
       document.getElementById("weekProg").textContent = feitasSemana + " de 4";
 
       const sc = document.createElement("script");
-      sc.src = atual.arquivo;
+      sc.src = atual.arquivo + "?v=" + Date.now();
       sc.onload = () => {
         const conteudo = (window.ATIVIDADES || {})[atual.id] || { secoes: {} };
         document.getElementById("weekChips").innerHTML = (conteudo.vocabulario || [])
@@ -517,8 +543,9 @@
           const sec = conteudo.secoes[h.id];
           const r = resAtual[h.id];
           const badge = !sec ? '<span class="badge todo">Sem atividade</span>'
-            : r ? '<span class="badge done">Feita' + (r.nota !== null && r.nota !== undefined ? ' · ' + fmt(r.nota) + '/10' : '') + '</span>'
-            : '<span class="badge todo">A fazer</span>';
+            : r ? '<span class="badge done">Feita' + (r.nota !== null && r.nota !== undefined ? ' · ' + fmt(r.nota) + '/10' : '') + '</span>' +
+                  '<span class="badge kc">' + COIN_SVG + ' +' + (r.moedas || 0) + '</span>'
+            : '<span class="badge todo">A fazer</span><span class="badge kc">' + COIN_SVG + ' até ' + KCOIN_VALOR[h.id] + '</span>';
           const btn = document.createElement("button");
           btn.className = "skill " + h.id;
           if (!sec) btn.disabled = true;
