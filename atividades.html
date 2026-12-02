@@ -255,6 +255,7 @@
       cursor: pointer;
       transition: border-color 0.15s, transform 0.1s, box-shadow 0.15s;
     }
+    .skill:disabled { opacity: .55; cursor: default; }
     .skill:hover { border-color: var(--uk-blue); box-shadow: 3px 3px 0 var(--uk-blue); transform: translate(-1px, -1px); }
     .skill:active { transform: translate(1px, 1px); box-shadow: none; }
     .skill .icon {
@@ -429,6 +430,7 @@
     </div>
   </div>
 
+  <script src="semanas.js"></script>
   <script>
     /* ============================================================
        CONFIGURAÇÃO
@@ -438,13 +440,6 @@
     // false: se ninguém estiver logado, volta para a tela de login.
     const MODO_DEMO = false;
     const ALUNO_DEMO = { usuario: "MARIA", nome: "Maria", turma: "2º ano A" };
-
-    // Conteúdo das semanas. Este bloco é o que muda todo sábado.
-    // Mais adiante ele vai virar um arquivo separado por semana.
-    const SEMANAS = [];   // nenhuma semana publicada ainda
-
-    // Resultados do aluno: virão da planilha do Google. Por enquanto, nenhum.
-    const RESULTADOS = {};
 
     /* ============================================================ */
 
@@ -473,7 +468,17 @@
       }
     }
 
-    const resultados = RESULTADOS;
+    // Atividades liberadas para a turma do aluno (a conta de teste vê todas)
+    const ehTeste = aluno && aluno.turma === "Turma de teste";
+    const SEMANAS_TURMA = (window.SEMANAS || [])
+      .filter(s => ehTeste || (aluno && s.turmas.includes(aluno.turma)))
+      .sort((a, b) => b.semana.localeCompare(a.semana) || a.titulo.localeCompare(b.titulo));
+
+    // Resultados guardados neste aparelho: { idAtividade: { habilidade: { nota } } }
+    let resultados = {};
+    try { resultados = JSON.parse(localStorage.getItem("sedm_res_" + (aluno ? aluno.usuario : ""))) || {}; } catch (e) {}
+    const fmt = n => n.toFixed(1).replace(".", ",");
+    const dataCurta = iso => iso.slice(8, 10) + "/" + iso.slice(5, 7);
 
     // ---- Cabeçalho e saudação ----
     document.getElementById("chipNome").textContent = aluno.nome;
@@ -481,63 +486,75 @@
     document.getElementById("turmaPill").textContent = aluno.turma;
 
     // ---- Estatísticas ----
-    let feitas = 0, soma = 0;
-    Object.values(resultados).forEach(sem => Object.values(sem).forEach(n => { feitas++; soma += n; }));
+    let feitas = 0, soma = 0, comNota = 0;
+    SEMANAS_TURMA.forEach(sem => Object.values(resultados[sem.id] || {}).forEach(r => { feitas++; if (r.nota !== null && r.nota !== undefined) { soma += r.nota; comNota++; } }));
     document.getElementById("statFeitas").textContent = feitas;
-    document.getElementById("statMedia").textContent = feitas ? (soma / feitas).toFixed(1).replace(".", ",") : "-";
+    document.getElementById("statMedia").textContent = comNota ? fmt(soma / comNota) : "-";
 
-    // ---- Semana atual ----
-    const atual = SEMANAS[0];
+    // ---- Semana em destaque (a mais recente, ou a escolhida na lista) ----
+    const pedida = new URLSearchParams(location.search).get("semana");
+    const atual = SEMANAS_TURMA.find(s => s.id === pedida) || SEMANAS_TURMA[0];
     if (!atual) {
       document.getElementById("weekCard").style.display = "none";
       document.getElementById("emptyWeek").style.display = "block";
     } else {
-    const resAtual = resultados[atual.id] || {};
-    document.getElementById("weekTitle").textContent = atual.titulo;
-    document.getElementById("weekDates").textContent = "Semana " + atual.numero + " · " + atual.periodo;
-    document.getElementById("weekChips").innerHTML = atual.vocabulario.map(v => '<span class="chip">' + v + '</span>').join("");
+      document.getElementById("weekTitle").textContent = atual.titulo;
+      document.getElementById("weekDates").textContent = "Semana de " + atual.periodo;
+      if (atual !== SEMANAS_TURMA[0]) document.querySelector("#weekCard .tag").textContent = "Semana anterior";
+      const resAtual = resultados[atual.id] || {};
+      const feitasSemana = HABILIDADES.filter(h => resAtual[h.id]).length;
+      document.getElementById("weekBar").style.width = (feitasSemana / 4 * 100) + "%";
+      document.getElementById("weekProg").textContent = feitasSemana + " de 4";
 
-    const feitasSemana = HABILIDADES.filter(h => resAtual[h.id] !== undefined).length;
-    document.getElementById("weekBar").style.width = (feitasSemana / 4 * 100) + "%";
-    document.getElementById("weekProg").textContent = feitasSemana + " de 4";
-
-    const skillsEl = document.getElementById("skills");
-    HABILIDADES.forEach(h => {
-      const a = atual.atividades[h.id] || {};
-      const nota = resAtual[h.id];
-      const badge = nota !== undefined
-        ? '<span class="badge done">Feita · ' + nota + '/10</span>'
-        : '<span class="badge todo">A fazer</span>';
-      const btn = document.createElement("button");
-      btn.className = "skill " + h.id;
-      btn.innerHTML =
-        '<div class="icon">' + h.svg + '</div>' +
-        '<div><h3>' + h.nome + '</h3><div class="pt">' + h.pt + '</div>' +
-        '<p>' + (a.desc || "") + '</p>' +
-        '<div class="meta">' + badge + (a.minutos ? '<span class="time">~' + a.minutos + ' min</span>' : '') + '</div></div>';
-      btn.addEventListener("click", () => {
-        mostrarToast(h.nome + ": a atividade vai abrir aqui. Essa tela é a próxima etapa.");
-      });
-      skillsEl.appendChild(btn);
-    });
+      const sc = document.createElement("script");
+      sc.src = atual.arquivo;
+      sc.onload = () => {
+        const conteudo = (window.ATIVIDADES || {})[atual.id] || { secoes: {} };
+        document.getElementById("weekChips").innerHTML = (conteudo.vocabulario || [])
+          .map(v => '<span class="chip">' + (v.termo || v) + '</span>').join("");
+        const skillsEl = document.getElementById("skills");
+        HABILIDADES.forEach(h => {
+          const sec = conteudo.secoes[h.id];
+          const r = resAtual[h.id];
+          const badge = !sec ? '<span class="badge todo">Sem atividade</span>'
+            : r ? '<span class="badge done">Feita' + (r.nota !== null && r.nota !== undefined ? ' · ' + fmt(r.nota) + '/10' : '') + '</span>'
+            : '<span class="badge todo">A fazer</span>';
+          const btn = document.createElement("button");
+          btn.className = "skill " + h.id;
+          if (!sec) btn.disabled = true;
+          btn.innerHTML =
+            '<div class="icon">' + h.svg + '</div>' +
+            '<div><h3>' + h.nome + '</h3><div class="pt">' + h.pt + '</div>' +
+            '<p>' + (sec && sec.descricao ? sec.descricao : "") + '</p>' +
+            '<div class="meta">' + badge + (sec && sec.minutos ? '<span class="time">~' + sec.minutos + ' min</span>' : '') + '</div></div>';
+          if (sec) btn.addEventListener("click", () => {
+            window.location.href = "atividade.html?id=" + encodeURIComponent(atual.id) + "&hab=" + h.id;
+          });
+          skillsEl.appendChild(btn);
+        });
+      };
+      sc.onerror = () => mostrarToast("Não foi possível carregar a atividade. Verifique a internet.");
+      document.body.appendChild(sc);
     }
 
-    // ---- Semanas anteriores ----
+    // ---- Outras semanas ----
     const pastEl = document.getElementById("pastList");
-    if (SEMANAS.length < 2) document.getElementById("pastTitle").style.display = "none";
-    SEMANAS.slice(1).forEach(s => {
+    const outras = SEMANAS_TURMA.filter(s => s !== atual);
+    if (!outras.length) document.getElementById("pastTitle").style.display = "none";
+    else document.getElementById("pastTitle").textContent = atual === SEMANAS_TURMA[0] ? "Semanas anteriores" : "Outras semanas";
+    outras.forEach(s => {
       const r = resultados[s.id] || {};
-      const notas = Object.values(r);
-      const media = notas.length ? (notas.reduce((x, y) => x + y, 0) / notas.length).toFixed(1).replace(".", ",") : "-";
-      const dots = HABILIDADES.map(h => '<span class="dot' + (r[h.id] !== undefined ? " on" : "") + '" title="' + h.nome + '"></span>').join("");
+      const notas = Object.values(r).map(x => x.nota).filter(n => n !== null && n !== undefined);
+      const media = notas.length ? fmt(notas.reduce((x, y) => x + y, 0) / notas.length) : "-";
+      const dots = HABILIDADES.map(h => '<span class="dot' + (r[h.id] ? " on" : "") + '" title="' + h.nome + '"></span>').join("");
       const el = document.createElement("button");
       el.className = "past-item";
       el.innerHTML =
-        '<div class="num">' + s.numero + '</div>' +
-        '<div class="info"><strong>' + s.titulo + '</strong><span>' + s.periodo + ' · ' + notas.length + ' de 4 feitas</span></div>' +
+        '<div class="num" style="font-size:14px">' + dataCurta(s.semana) + '</div>' +
+        '<div class="info"><strong>' + s.titulo + '</strong><span>' + s.periodo + ' · ' + Object.keys(r).length + ' de 4 feitas</span></div>' +
         '<div class="dots">' + dots + '</div>' +
         '<div class="score">' + media + '</div>';
-      el.addEventListener("click", () => mostrarToast("Semana " + s.numero + ": dá para refazer as atividades a qualquer momento."));
+      el.addEventListener("click", () => { window.location.href = "atividades.html?semana=" + encodeURIComponent(s.id); });
       pastEl.appendChild(el);
     });
 

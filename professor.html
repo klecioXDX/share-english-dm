@@ -138,6 +138,23 @@
     .step { background: var(--paper); border-radius: 12px; padding: 12px; font-size: 14px; }
     .step b { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--uk-red); color: var(--white); font-size: 13px; margin-right: 6px; }
 
+    /* Escolha de turmas */
+    .turmas-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .serie { border: 2px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+    .serie-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .serie-head b { font-size: 14px; }
+    .link-btn { background: none; border: none; color: var(--uk-red); font-weight: 800; font-size: 12px; cursor: pointer; padding: 2px; }
+    .tcheck { display: flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 600; padding: 3px 0; cursor: pointer; }
+    .tcheck input { width: 17px; height: 17px; accent-color: var(--uk-red); }
+    .ativ-item { border: 2px solid var(--line); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+    .ativ-item.novo { border-color: var(--uk-red); }
+    .ativ-top { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: flex-start; margin-bottom: 10px; }
+    .ativ-top strong { font-size: 17px; display: block; }
+    .ativ-top span { font-size: 13px; color: var(--ink-soft); }
+    .ativ-top .pill-n { background: var(--uk-blue); color: #fff; border-radius: 999px; font-size: 12px; font-weight: 800; padding: 3px 10px; white-space: nowrap; }
+    .pendente { display: none; background: var(--warn-bg); color: var(--warn); border-radius: 10px; padding: 12px 14px; font-weight: 700; font-size: 14px; margin-bottom: 14px; }
+    .pendente.show { display: block; }
+
     /* Desempenho */
     .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 18px; }
     .kpi { background: var(--white); border: 2px solid var(--line); border-radius: 14px; padding: 14px; }
@@ -175,7 +192,7 @@
     }
 
     @media (max-width: 760px) {
-      .grid2, .steps { grid-template-columns: 1fr; }
+      .grid2, .steps, .turmas-grid { grid-template-columns: 1fr; }
       .kpis { grid-template-columns: 1fr 1fr; }
       .tabs { gap: 6px; }
       .tab { flex: 1; flex-direction: column; gap: 4px; padding: 9px 6px; font-size: 12.5px; text-align: center; }
@@ -236,6 +253,9 @@
     <button class="tab" data-view="vAtividade">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8"/></svg>
       <span class="lbl">Nova atividade</span></button>
+    <button class="tab" data-view="vPublicadas">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 13h8M8 16h5"/></svg>
+      <span class="lbl">Atividades</span></button>
     <button class="tab" data-view="vDesempenho">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
       <span class="lbl">Desempenho</span></button>
@@ -300,19 +320,19 @@
         <div class="steps">
           <div class="step"><b>1</b>Preencha o que foi trabalhado na semana.</div>
           <div class="step"><b>2</b>Clique em "Gerar pedido" e depois em "Copiar".</div>
-          <div class="step"><b>3</b>Cole no chat com o Claude. As atividades entram no site.</div>
+          <div class="step"><b>3</b>Cole no chat com o Claude. Ele devolve o arquivo da atividade, que você envia na aba Atividades.</div>
         </div>
 
-        <div class="grid2">
-          <div class="field">
-            <label for="aTurma">Turma</label>
-            <select id="aTurma"></select>
-          </div>
-          <div class="field">
-            <label for="aSemana">Semana trabalhada</label>
-            <input id="aSemana" type="date">
-            <p class="hint" id="aSemanaHint">Escolha qualquer dia da semana.</p>
-          </div>
+        <div class="field">
+          <label>Turmas que vão receber esta atividade</label>
+          <div class="turmas-grid" id="aTurmas"></div>
+          <p class="hint">Marque quantas turmas quiser. Depois de publicada, dá para mudar na aba Atividades.</p>
+        </div>
+
+        <div class="field" style="max-width:420px">
+          <label for="aSemana">Semana trabalhada</label>
+          <input id="aSemana" type="date">
+          <p class="hint" id="aSemanaHint">Escolha qualquer dia da semana.</p>
         </div>
 
         <div class="field">
@@ -375,6 +395,31 @@
       </div>
     </div>
 
+    <!-- ========== ATIVIDADES PUBLICADAS ========== -->
+    <div class="view" id="vPublicadas">
+      <div class="pendente" id="pendente">
+        Você fez mudanças que ainda não estão no site. Clique em "Baixar semanas.js" e envie o arquivo para o GitHub
+        (no repositório, Add file &gt; Upload files). <span id="pendenteNovos"></span>
+        <div class="row-btns" style="margin-top:10px">
+          <button class="btn small" id="btnBaixarIndex">Baixar semanas.js</button>
+          <button class="btn sec small" id="btnDescartar">Descartar mudanças</button>
+        </div>
+      </div>
+
+      <div class="panel main">
+        <h2>Adicionar atividade</h2>
+        <p class="lead">Envie aqui o arquivo que o Claude gerou (o nome começa com <b>sem-</b> e termina em <b>.js</b>). Confira as turmas marcadas e depois baixe o semanas.js.</p>
+        <input id="arqAtividade" type="file" accept=".js,text/javascript">
+        <div class="err" id="arqErr" role="alert" style="margin-top:12px"></div>
+      </div>
+
+      <div class="panel">
+        <h2>Atividades e turmas</h2>
+        <p class="lead">Marque para quais turmas cada atividade aparece. Uma atividade pode servir para várias turmas.</p>
+        <div id="listaAtividades"></div>
+      </div>
+    </div>
+
     <!-- ========== DESEMPENHO ========== -->
     <div class="view" id="vDesempenho">
       <div class="notice">Os resultados aparecem aqui quando os alunos começarem a fazer as atividades.</div>
@@ -422,6 +467,7 @@
 <div class="toast" id="toast"></div>
 
 <script src="alunos.js"></script>
+<script src="semanas.js"></script>
 <script>
   /* ============================================================
      CONFIGURAÇÃO
@@ -604,11 +650,34 @@
   /* ---------------- Nova atividade ---------------- */
   function renderSelects() {
     const ts = turmas();
-    $("aTurma").innerHTML = ts.map(t => '<option>' + t + '</option>').join("") || '<option value="">Cadastre uma turma primeiro</option>';
+    const marcadas = [...document.querySelectorAll("#aTurmas input:checked")].map(i => i.value);
+    $("aTurmas").innerHTML = gradeTurmas(ts, marcadas, "a");
+    ligarGrade($("aTurmas"));
     const d = $("dTurma"), v = d.value;
     d.innerHTML = ts.map(t => '<option>' + t + '</option>').join("");
     if (ts.includes(v)) d.value = v;
   }
+
+  // Caixas de turmas agrupadas por série (1ª, 2ª, 3ª)
+  function serieDe(t) { const m = t.match(/^\s*(\d)/); return m ? m[1] + "ª série" : "Outras"; }
+  function gradeTurmas(ts, marcadas, pref) {
+    const grupos = {};
+    ts.forEach(t => { (grupos[serieDe(t)] = grupos[serieDe(t)] || []).push(t); });
+    return Object.keys(grupos).sort().map(g =>
+      '<div class="serie"><div class="serie-head"><b>' + g + '</b><button type="button" class="link-btn" data-todas>marcar todas</button></div>' +
+      grupos[g].map(t => '<label class="tcheck"><input type="checkbox" value="' + t + '"' + (marcadas.includes(t) ? " checked" : "") + '> ' + t + '</label>').join("") +
+      '</div>').join("");
+  }
+  function ligarGrade(box, aoMudar) {
+    box.querySelectorAll("[data-todas]").forEach(b => b.addEventListener("click", () => {
+      const cs = [...b.closest(".serie").querySelectorAll("input")];
+      const marcar = cs.some(c => !c.checked);
+      cs.forEach(c => c.checked = marcar);
+      if (aoMudar) aoMudar();
+    }));
+    if (aoMudar) box.querySelectorAll("input").forEach(c => c.addEventListener("change", aoMudar));
+  }
+  function slug(t) { return semAcento(t).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "atividade"; }
 
   const MESES = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
   function semanaDe(dataStr) {
@@ -630,26 +699,57 @@
 
   $("btnGerar").addEventListener("click", () => {
     const err = $("aErr"); err.classList.remove("show");
-    const turma = $("aTurma").value, tema = $("aTema").value.trim(), vocab = $("aVocab").value.trim();
+    const turmasSel = [...document.querySelectorAll("#aTurmas input:checked")].map(i => i.value);
+    const tema = $("aTema").value.trim(), vocab = $("aVocab").value.trim();
     const habs = [...document.querySelectorAll(".skills-pick input:checked")].map(i => i.value);
-    if (!turma) { err.textContent = "Cadastre a turma na aba Turmas e alunos."; err.classList.add("show"); return; }
+    if (!turmasSel.length) { err.textContent = "Marque pelo menos uma turma."; err.classList.add("show"); return; }
     if (!tema) { err.textContent = "Informe o assunto da semana."; err.classList.add("show"); $("aTema").focus(); return; }
     if (!habs.length) { err.textContent = "Escolha pelo menos uma habilidade."; err.classList.add("show"); return; }
     const sem = semanaDe($("aSemana").value);
+    const id = sem.id + "-" + slug(tema);
     const linhas = [
-      "Crie as atividades de revisão da semana para o site Share English DM.",
+      "Crie as atividades de revisão da semana para o site Share English DM (ensino médio, ECIT Dom Marcelo Pinto Carvalheira).",
       "",
-      "Turma: " + turma,
-      "Semana: " + sem.txt + " (id " + sem.id + ")",
+      "Turmas: " + turmasSel.join("; "),
+      "Semana: " + sem.txt + " (data " + sem.id + ")",
       "Assunto: " + tema,
       "Vocabulário: " + (vocab || "(definir a partir do assunto)"),
       "Gramática / estruturas: " + ($("aGram").value.trim() || "(definir a partir do assunto)"),
       "O que foi feito em sala: " + ($("aAula").value.trim() || "(não informado)"),
-      "Nível: " + $("aNivel").value + " (ensino médio)",
+      "Nível: " + $("aNivel").value,
       "Habilidades: " + habs.join(", "),
       "Observações: " + ($("aObs").value.trim() || "nenhuma"),
       "",
-      "Use só o vocabulário e as estruturas acima, no formato de semana do site (Listening, Reading, Writing e Speaking, com correção automática onde der). Depois gere o arquivo da semana e publique no site."
+      "FORMATO DA RESPOSTA (importante): entregue UM arquivo JavaScript chamado sem-" + id + ".js, para download. Não entregue documento .md, .docx ou texto solto. O arquivo deve ter exatamente esta estrutura:",
+      "",
+      "window.ATIVIDADES = window.ATIVIDADES || {};",
+      "ATIVIDADES[\"" + id + "\"] = {",
+      "  id: \"" + id + "\", semana: \"" + sem.id + "\", periodo: \"" + sem.txt + "\",",
+      "  titulo: \"(título curto em inglês)\", nivel: \"" + $("aNivel").value + "\",",
+      "  turmas: " + JSON.stringify(turmasSel) + ",",
+      "  vocabulario: [{ termo: \"...\", significado: \"...\" }],",
+      "  estruturas: [\"...\"],",
+      "  texto: { titulo: \"...\", paragrafos: [\"...\"] },   // texto original de 120 a 200 palavras, usado em Listening e Reading",
+      "  secoes: {",
+      "    listening: { descricao: \"...\", minutos: 8, blocos: [ ... ] },",
+      "    reading:   { descricao: \"...\", minutos: 12, mostrarTexto: true, blocos: [ ... ] },",
+      "    writing:   { descricao: \"...\", minutos: 12, blocos: [ ... ] },",
+      "    speaking:  { descricao: \"...\", minutos: 6, blocos: [ ... ] }",
+      "  }",
+      "};",
+      "",
+      "Cada bloco: { titulo: \"L1. ...\", instrucao: \"(opcional)\", audio: \"(opcional: 'texto' para ler o texto inteiro, ou um trecho em inglês)\", questoes: [ ... ] }",
+      "Tipos de questão aceitos:",
+      "- { tipo: \"escolha\", enunciado, opcoes: [...], correta: (índice, começando em 0), explicacao: (opcional) }",
+      "- { tipo: \"vf\", enunciado, correta: true ou false }",
+      "- { tipo: \"curta\", enunciado, respostas: [todas as respostas aceitas] }",
+      "- { tipo: \"ligar\", enunciado, itens: [{ esquerda, direita }] }",
+      "- { tipo: \"ordenar\", palavras: [palavras na ordem certa, sem pontuação], correta: \"Frase completa.\" }",
+      "- { tipo: \"livre\", enunciado, modelo }   (o professor corrige)",
+      "- { tipo: \"falar\", frase }   (o aluno lê em voz alta e o navegador confere)",
+      "- { tipo: \"falar_livre\", enunciado, modelo }   (autoavaliação)",
+      "",
+      "Regras: o áudio do Listening é lido pela voz do navegador, então coloque o texto falado no campo audio (sem gravações nem imagens); Listening usa só escolha e vf; inclua em secoes só as habilidades pedidas; use apenas o vocabulário e as estruturas acima; todos os textos devem ser originais."
     ];
     $("pedidoTxt").textContent = linhas.join("\n");
     $("pedidoBox").classList.add("show");
@@ -664,6 +764,89 @@
       const s = getSelection(); s.removeAllRanges(); s.addRange(r);
       toast("Texto selecionado. Use Ctrl+C (ou Copiar) para copiar.");
     }
+  });
+
+  /* ---------------- Atividades publicadas ---------------- */
+  const RASCUNHO_KEY = "sedm_semanas_rascunho";
+  const PUBLICADO = JSON.stringify(window.SEMANAS || []);
+  let semanas = ler(RASCUNHO_KEY, null) || JSON.parse(PUBLICADO);
+  let novosArquivos = ler(RASCUNHO_KEY + "_novos", []);
+
+  function salvarRascunho() {
+    const mudou = JSON.stringify(semanas) !== PUBLICADO;
+    if (mudou) { gravar(RASCUNHO_KEY, semanas); gravar(RASCUNHO_KEY + "_novos", novosArquivos); }
+    else { apagar(RASCUNHO_KEY); apagar(RASCUNHO_KEY + "_novos"); novosArquivos = []; }
+    $("pendente").classList.toggle("show", mudou);
+    $("pendenteNovos").textContent = novosArquivos.length ? "Envie também: " + novosArquivos.join(", ") + "." : "";
+  }
+
+  function renderAtividades() {
+    const ts = turmas();
+    const box = $("listaAtividades");
+    const lista = semanas.slice().sort((a, b) => b.semana.localeCompare(a.semana));
+    box.innerHTML = lista.length ? "" : '<p class="hint">Nenhuma atividade publicada ainda.</p>';
+    lista.forEach(sm => {
+      const div = document.createElement("div");
+      div.className = "ativ-item" + (novosArquivos.includes(sm.arquivo) ? " novo" : "");
+      div.innerHTML = '<div class="ativ-top"><div><strong>' + sm.titulo + '</strong><span>' + sm.periodo + ' · ' + sm.arquivo + '</span></div>' +
+        '<div style="display:flex;gap:8px;align-items:center"><span class="pill-n">' + sm.turmas.length + (sm.turmas.length === 1 ? ' turma' : ' turmas') + '</span>' +
+        '<button class="del" data-rem>Remover</button></div></div><div class="turmas-grid"></div>';
+      const grid = div.querySelector(".turmas-grid");
+      grid.innerHTML = gradeTurmas(ts, sm.turmas, sm.id);
+      ligarGrade(grid, () => {
+        sm.turmas = [...grid.querySelectorAll("input:checked")].map(i => i.value);
+        div.querySelector(".pill-n").textContent = sm.turmas.length + (sm.turmas.length === 1 ? " turma" : " turmas");
+        salvarRascunho();
+      });
+      div.querySelector("[data-rem]").addEventListener("click", () => {
+        if (!window.confirm("Tirar \"" + sm.titulo + "\" do site? Os alunos deixam de ver esta atividade.")) return;
+        semanas = semanas.filter(x => x !== sm); novosArquivos = novosArquivos.filter(f => f !== sm.arquivo);
+        salvarRascunho(); renderAtividades();
+      });
+      box.appendChild(div);
+    });
+  }
+
+  $("arqAtividade").addEventListener("change", e => {
+    const f = e.target.files[0]; if (!f) return;
+    const errBox = $("arqErr"); errBox.classList.remove("show");
+    const r = new FileReader();
+    r.onload = () => {
+      try {
+        const falsoWindow = {};
+        new Function("window", "ATIVIDADES", r.result.replace(/^\s*window\.ATIVIDADES\s*=.*$/m, ""))(falsoWindow, falsoWindow.ATIVIDADES = {});
+        const lidas = Object.values(falsoWindow.ATIVIDADES);
+        if (!lidas.length) throw new Error("vazio");
+        const a = lidas[0];
+        if (!a.id || !a.secoes || !a.semana) throw new Error("incompleto");
+        const nomeCerto = "sem-" + a.id + ".js";
+        const existente = semanas.find(x => x.id === a.id);
+        const entrada = { id: a.id, arquivo: nomeCerto, semana: a.semana, periodo: a.periodo || a.semana, titulo: a.titulo || a.id,
+          turmas: existente ? existente.turmas : (a.turmas || []).filter(t => turmas().includes(t)) };
+        semanas = semanas.filter(x => x.id !== a.id).concat(entrada);
+        if (!existente && !novosArquivos.includes(nomeCerto)) novosArquivos.push(nomeCerto);
+        salvarRascunho(); renderAtividades();
+        toast("\"" + entrada.titulo + "\" adicionada. Confira as turmas.");
+        if (f.name !== nomeCerto) { errBox.textContent = "Atenção: no GitHub, o arquivo precisa se chamar " + nomeCerto + " (o seu se chama " + f.name + "). Renomeie antes de enviar."; errBox.classList.add("show"); }
+      } catch (ex) {
+        errBox.textContent = "Não consegui ler este arquivo. Ele precisa ser o .js gerado a partir do pedido da aba Nova atividade.";
+        errBox.classList.add("show");
+      }
+      e.target.value = "";
+    };
+    r.readAsText(f, "UTF-8");
+  });
+
+  $("btnBaixarIndex").addEventListener("click", () => {
+    const conteudo = "/* Share English DM: lista das atividades publicadas e das turmas que recebem cada uma.\n" +
+      "   Gerado pela área do professor. */\nwindow.SEMANAS = " + JSON.stringify(semanas, null, 2) + ";\n";
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([conteudo], { type: "text/javascript;charset=utf-8" }));
+    link.download = "semanas.js"; link.click();
+    toast("semanas.js baixado. Envie para o GitHub para valer no site.");
+  });
+  $("btnDescartar").addEventListener("click", () => {
+    semanas = JSON.parse(PUBLICADO); novosArquivos = []; salvarRascunho(); renderAtividades();
   });
 
   /* ---------------- Desempenho ---------------- */
@@ -690,7 +873,7 @@
   $("dTurma").addEventListener("change", renderDesempenho);
 
   /* ---------------- Início ---------------- */
-  function iniciarPainel() { renderAlunos(); renderSelects(); renderDesempenho(); }
+  function iniciarPainel() { renderAlunos(); renderSelects(); renderDesempenho(); renderAtividades(); salvarRascunho(); }
   if (ler(PROF_KEY, null)) entrarPainel();
 </script>
 </body>
