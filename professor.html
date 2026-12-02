@@ -377,7 +377,7 @@
 
     <!-- ========== DESEMPENHO ========== -->
     <div class="view" id="vDesempenho">
-      <div class="notice">Dados de exemplo. Quando a planilha estiver ligada, aqui aparecem os resultados reais dos alunos.</div>
+      <div class="notice">Os resultados aparecem aqui quando os alunos começarem a fazer as atividades.</div>
 
       <div class="turma-bar">
         <select id="dTurma"></select>
@@ -666,50 +666,26 @@
     }
   });
 
-  /* ---------------- Desempenho (dados de exemplo) ---------------- */
-  const NOMES_DEMO = ["Maria", "Ana Beatriz", "Arthur", "Bianca", "Caio", "Davi", "Eduarda", "Gabriel", "Heloísa", "Isaac",
-                      "Júlia", "Kauã", "Larissa", "Miguel", "Nicole", "Pedro Henrique", "Rafaela", "Samuel", "Thaís", "Vitória"];
-  function aleatorio(seed) { let x = seed; return () => { x = (x * 9301 + 49297) % 233280; return x / 233280; }; }
+  /* ---------------- Desempenho ---------------- */
+  // Resultados reais virão da planilha do Google. Por enquanto, ninguém fez atividades.
+  const RESULTADOS = [];   // { usuario, semana, habilidade, nota, quando }
 
   function renderDesempenho() {
-    const turma = $("dTurma").value || "2º ano A";
-    const rnd = aleatorio(turma.length * 137 + 11);
-    $("dSemanaLbl").textContent = "Semana 12 · 23 a 27 de novembro";
-    const linhas = NOMES_DEMO.map((nome, i) => {
-      const entrou = rnd() > 0.2;
-      const notas = HAB.map(() => entrou && rnd() > 0.25 ? Math.max(3, Math.min(10, Math.round(5 + rnd() * 5.5))) : null);
-      const dia = 28 + Math.floor(rnd() * 4);
-      const acesso = entrou ? (dia <= 30 ? dia + "/11" : (dia - 30) + "/12") + " " + (14 + Math.floor(rnd() * 8)) + "h" : null;
-      return { nome, notas, acesso };
-    });
-    const acessaram = linhas.filter(l => l.acesso).length;
-    const completas = linhas.filter(l => l.notas.every(n => n !== null)).length;
-    const todas = linhas.flatMap(l => l.notas.filter(n => n !== null));
-    const media = todas.length ? todas.reduce((a, b) => a + b, 0) / todas.length : 0;
-    $("kAcessaram").textContent = acessaram + "/" + linhas.length;
-    $("kCompletas").textContent = completas;
-    $("kMedia").textContent = media.toFixed(1).replace(".", ",");
-    $("kNao").textContent = linhas.length - acessaram;
-
-    $("barsSkill").innerHTML = HAB.map((h, i) => {
-      const ns = linhas.map(l => l.notas[i]).filter(n => n !== null);
-      const m = ns.length ? ns.reduce((a, b) => a + b, 0) / ns.length : 0;
-      return '<div class="bar-row"><span>' + h + '</span><div class="bar' + (m < 7 ? " red" : "") + '"><div style="width:' + (m * 10) + '%"></div></div><span>' + m.toFixed(1).replace(".", ",") + '</span></div>';
-    }).join("");
-
-    $("missed").innerHTML = [
-      ["Writing · passado de \"go\"", "58% escreveram \"goed\" em vez de \"went\""],
-      ["Listening · pergunta 4", "Confundiram \"watched\" com \"washed\""],
-      ["Reading · \"ago\"", "Metade não entendeu \"two days ago\""]
-    ].map(m => '<li><strong>' + m[0] + '</strong><small>' + m[1] + '</small></li>').join("");
-
-    linhas.sort((a, b) => (b.acesso ? 1 : 0) - (a.acesso ? 1 : 0) || a.nome.localeCompare(b.nome));
-    $("tbDesempenho").innerHTML = linhas.map(l => {
-      const ns = l.notas.filter(n => n !== null);
-      const m = ns.length ? (ns.reduce((a, b) => a + b, 0) / ns.length).toFixed(1).replace(".", ",") : "-";
-      return '<tr><td>' + l.nome + '</td>' + l.notas.map(n => n === null ? '<td class="cell-no">-</td>' : '<td class="cell-ok">' + n + '</td>').join("") +
-        '<td><strong>' + m + '</strong></td><td>' + (l.acesso || '<span class="tag-none">Não entrou</span>') + '</td></tr>';
-    }).join("");
+    const turma = $("dTurma").value;
+    const lista = alunos.filter(a => a.turma === turma).sort((a, b) => a.nome.localeCompare(b.nome));
+    const n = lista.length;
+    $("dSemanaLbl").textContent = "Nenhuma semana publicada ainda";
+    $("kAcessaram").textContent = "0/" + n;
+    $("kCompletas").textContent = "0";
+    $("kMedia").textContent = "-";
+    $("kNao").textContent = n;
+    $("barsSkill").innerHTML = HAB.map(h =>
+      '<div class="bar-row"><span>' + h + '</span><div class="bar"><div style="width:0%"></div></div><span>-</span></div>').join("");
+    $("missed").innerHTML = '<li style="list-style:none;margin-left:0" class="hint">Ainda não há respostas.</li>';
+    $("tbDesempenho").innerHTML = n ? lista.map(a =>
+      '<tr><td>' + a.nome + '</td>' + HAB.map(() => '<td class="cell-no">-</td>').join("") +
+      '<td><strong>-</strong></td><td><span class="tag-none">Não entrou</span></td></tr>').join("")
+      : '<tr><td colspan="7" class="empty">Nenhum aluno nesta turma.</td></tr>';
   }
   $("dTurma").addEventListener("change", renderDesempenho);
 

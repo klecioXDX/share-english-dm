@@ -276,6 +276,13 @@
     .writing   .icon { background: #e6ebf7; color: var(--uk-blue); }
     .speaking  .icon { background: #fdeaed; color: var(--uk-red); }
 
+    .empty-week {
+      display: none; background: var(--white); border: 3px dashed var(--uk-blue);
+      border-radius: var(--radius); padding: 30px 22px; text-align: center; margin-bottom: 24px;
+    }
+    .empty-week h2 { font-size: 22px; font-weight: 800; margin-bottom: 6px; }
+    .empty-week p { color: var(--ink-soft); max-width: 460px; margin: 0 auto; }
+
     /* ---------- Semanas anteriores ---------- */
     .section-title { font-size: 22px; font-weight: 800; margin-bottom: 12px; }
     .past { display: flex; flex-direction: column; gap: 10px; }
@@ -363,6 +370,11 @@
     </section>
 
     <!-- Semana atual -->
+    <section class="empty-week" id="emptyWeek">
+      <h2>Nenhuma atividade por enquanto</h2>
+      <p>As revisões entram todo sábado, com o que você viu na semana. Enquanto isso, que tal criar o seu avatar?</p>
+    </section>
+
     <section class="week" id="weekCard">
       <div class="week-head">
         <svg class="flag" viewBox="0 0 60 30" aria-hidden="true">
@@ -388,7 +400,7 @@
     </section>
 
     <!-- Semanas anteriores -->
-    <h2 class="section-title">Semanas anteriores</h2>
+    <h2 class="section-title" id="pastTitle">Semanas anteriores</h2>
     <div class="past" id="pastList"></div>
 
     <div class="next">A próxima revisão sai no sábado, <strong id="nextDate"></strong>.</div>
@@ -429,42 +441,10 @@
 
     // Conteúdo das semanas. Este bloco é o que muda todo sábado.
     // Mais adiante ele vai virar um arquivo separado por semana.
-    const SEMANAS = [
-      {
-        id: "2026-11-23",
-        numero: 12,
-        titulo: "Simple Past: what did you do last weekend?",
-        periodo: "23 a 27 de novembro",
-        vocabulario: ["went", "watched", "played", "visited", "stayed", "ate", "yesterday", "last night", "ago"],
-        atividades: {
-          listening: { desc: "Ouça a Lucas contar o fim de semana dele e responda 5 perguntas.", minutos: 8 },
-          reading:   { desc: "Leia o post de blog \"My weekend in João Pessoa\" e responda.", minutos: 10 },
-          writing:   { desc: "Complete as frases com o passado dos verbos e escreva sobre o seu fim de semana.", minutos: 12 },
-          speaking:  { desc: "Fale 6 frases em voz alta usando verbos no passado.", minutos: 6 }
-        }
-      },
-      {
-        id: "2026-11-16", numero: 11,
-        titulo: "Daily routines: Simple Present",
-        periodo: "16 a 20 de novembro",
-        vocabulario: ["wake up", "have breakfast", "usually", "always", "never"],
-        atividades: { listening: {}, reading: {}, writing: {}, speaking: {} }
-      },
-      {
-        id: "2026-11-09", numero: 10,
-        titulo: "Food and drinks: countable and uncountable",
-        periodo: "9 a 13 de novembro",
-        vocabulario: ["some", "any", "much", "many", "a lot of"],
-        atividades: { listening: {}, reading: {}, writing: {}, speaking: {} }
-      }
-    ];
+    const SEMANAS = [];   // nenhuma semana publicada ainda
 
-    // Resultados de exemplo (no site real virão da planilha)
-    const RESULTADOS_DEMO = {
-      "2026-11-23": { listening: 8 },
-      "2026-11-16": { listening: 9, reading: 7, writing: 8, speaking: 10 },
-      "2026-11-09": { listening: 6, reading: 8, writing: 7 }
-    };
+    // Resultados do aluno: virão da planilha do Google. Por enquanto, nenhum.
+    const RESULTADOS = {};
 
     /* ============================================================ */
 
@@ -493,7 +473,7 @@
       }
     }
 
-    const resultados = RESULTADOS_DEMO;
+    const resultados = RESULTADOS;
 
     // ---- Cabeçalho e saudação ----
     document.getElementById("chipNome").textContent = aluno.nome;
@@ -508,6 +488,10 @@
 
     // ---- Semana atual ----
     const atual = SEMANAS[0];
+    if (!atual) {
+      document.getElementById("weekCard").style.display = "none";
+      document.getElementById("emptyWeek").style.display = "block";
+    } else {
     const resAtual = resultados[atual.id] || {};
     document.getElementById("weekTitle").textContent = atual.titulo;
     document.getElementById("weekDates").textContent = "Semana " + atual.numero + " · " + atual.periodo;
@@ -536,9 +520,11 @@
       });
       skillsEl.appendChild(btn);
     });
+    }
 
     // ---- Semanas anteriores ----
     const pastEl = document.getElementById("pastList");
+    if (SEMANAS.length < 2) document.getElementById("pastTitle").style.display = "none";
     SEMANAS.slice(1).forEach(s => {
       const r = resultados[s.id] || {};
       const notas = Object.values(r);

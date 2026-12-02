@@ -10,13 +10,15 @@ Todo sábado entram as atividades da semana anterior, com Listening, Reading, Wr
 | `index.html` | Login dos alunos |
 | `atividades.html` | Página do aluno: semana atual, semanas anteriores e avatar |
 | `professor.html` | Área do professor: turmas e alunos, pedido de atividades, desempenho |
-| `alunos.js` | Cadastro dos alunos (usuário, primeiro nome, turma e o código da senha) |
+| `alunos.js` | Cadastro dos alunos (primeiro nome com inicial do sobrenome, turma e o código do login) |
 
-## Sobre os dados dos alunos
+## Login dos alunos
 
-`alunos.js` não guarda nomes completos nem senhas. Cada senha fica só como código SHA-256 de `USUÁRIO:senha`,
-e o login compara o código da senha digitada. A lista completa, com nomes e senhas, fica com o professor
-(planilha de acessos e PDF de recortes) e não deve ser enviada para este repositório.
+Usuário: nome completo do aluno, como na chamada. Senha: último sobrenome.
+Maiúsculas, acentos e as palavras de/da/do/das/dos/e não fazem diferença.
+
+`alunos.js` não guarda nomes completos nem senhas, só o código SHA-256 de `NOME COMPLETO:SOBRENOME`.
+A lista completa fica com o professor (planilha de acessos e PDF de recortes) e não deve ser enviada para este repositório.
 
 ## Publicar no GitHub Pages
 
