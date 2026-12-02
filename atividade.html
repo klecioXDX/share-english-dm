@@ -157,6 +157,7 @@
   <script>/* Carrega sempre a versão mais nova (o GitHub Pages guarda cópias por até 10 minutos) */
   document.write('<script src="semanas.js?v=' + Date.now() + '"><\/script>');</script>
   <script>document.write('<script src="kcoin.js?v=' + Date.now() + '"><\/script>');</script>
+  <script>document.write('<script src="servidor.js?v=' + Date.now() + '"><\/script>');</script>
   <script>
     const HABS = {
       listening: { nome: "Listening", pt: "Escuta", svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 14v-2a9 9 0 0 1 18 0v2"/><path d="M21 15a2 2 0 0 1-2 2h-1v-6h1a2 2 0 0 1 2 2z"/><path d="M3 15a2 2 0 0 0 2 2h1v-6H5a2 2 0 0 0-2 2z"/></svg>' },
@@ -181,6 +182,13 @@
       return extratoKcoin(id).filter(e => e.t > zerado).reduce((s, e) => s + e.m, 0);
     }
 
+
+    // Envia resultados para a planilha do professor (se estiver ligada)
+    function enviarResultados(linhas) {
+      const url = window.SEDM_SERVIDOR;
+      if (!url || !linhas.length) return Promise.resolve(false);
+      return fetch(url, { method: "POST", mode: "no-cors", body: JSON.stringify({ linhas }) }).then(() => true).catch(() => false);
+    }
     const app = document.getElementById("app");
     const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
     function lerJSON(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
@@ -469,7 +477,11 @@
         return;
       }
       let pontos = 0, total = 0;
-      questoes.forEach(q => { const r = q.corrigir(); q.travado = true; pontos += r.pontos; total += r.total; });
+      const erradas = [];
+      questoes.forEach((q, i) => {
+        const r = q.corrigir(); q.travado = true; pontos += r.pontos; total += r.total;
+        if (r.total > 0 && r.pontos < r.total) erradas.push((i + 1) + ". " + String(q.q.enunciado || q.q.frase || q.q.correta || "").slice(0, 90));
+      });
       const nota = total ? Math.round(pontos / total * 100) / 10 : null;
       const livres = questoes.filter(q => q.livre && q.valor).map(q => ({ pergunta: q.q.enunciado, resposta: q.valor() }));
 
@@ -486,7 +498,12 @@
       const jaGanhas = anterior && anterior.moedas ? anterior.moedas : 0;
       const ganho = Math.max(0, moedasAgora - jaGanhas);
       todos[idAtiv][hab].moedas = Math.max(moedasAgora, jaGanhas);
+      todos[idAtiv][hab].ganhoPendente = (anterior && anterior.ganhoPendente || 0) + ganho;
       gravarJSON(chave, todos);
+      const registro = todos[idAtiv][hab];
+      enviarResultados([{ aluno: aluno.usuario, nome: aluno.nome, turma: aluno.turma, atividade: idAtiv, habilidade: hab,
+        nota, acertos: Math.round(pontos * 10) / 10, total, ganho: registro.ganhoPendente, feitoEm: registro.feitaEm, erradas, livres }])
+        .then(ok => { if (!ok) return; const t = lerJSON(chave) || {}; if (t[idAtiv] && t[idAtiv][hab]) { t[idAtiv][hab].enviado = registro.feitaEm; t[idAtiv][hab].ganhoPendente = 0; gravarJSON(chave, t); } });
       if (ganho > 0) {
         const ext = extratoKcoin(aluno.usuario);
         ext.push({ a: idAtiv, h: hab, m: ganho, t: new Date().toISOString() });

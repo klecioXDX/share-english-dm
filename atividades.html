@@ -445,6 +445,7 @@
   <script>/* Carrega sempre a versão mais nova (o GitHub Pages guarda cópias por até 10 minutos) */
   document.write('<script src="semanas.js?v=' + Date.now() + '"><\/script>');</script>
   <script>document.write('<script src="kcoin.js?v=' + Date.now() + '"><\/script>');</script>
+  <script>document.write('<script src="servidor.js?v=' + Date.now() + '"><\/script>');</script>
   <script>
     /* ============================================================
        CONFIGURAÇÃO
@@ -528,6 +529,31 @@
     })();
     const zerado = (window.KCOIN_ZERADOS || {})[aluno.usuario] || "";
     const banco = extrato.filter(e => e.t > zerado).reduce((s, e) => s + e.m, 0);
+
+    // Envia resultados para a planilha do professor (se estiver ligada)
+    function enviarResultados(linhas) {
+      const url = window.SEDM_SERVIDOR;
+      if (!url || !linhas.length) return Promise.resolve(false);
+      return fetch(url, { method: "POST", mode: "no-cors", body: JSON.stringify({ linhas }) }).then(() => true).catch(() => false);
+    }
+
+    // Manda para a planilha do professor o que ainda não foi enviado (inclui atividades feitas antes da planilha existir)
+    (function () {
+      const pend = [];
+      Object.keys(resultados).forEach(idA => Object.keys(resultados[idA]).forEach(hb => {
+        const r = resultados[idA][hb];
+        if (!r || !r.feitaEm || r.enviado === r.feitaEm) return;
+        const ganho = r.enviado === undefined && r.ganhoPendente === undefined ? (r.moedas || 0) : (r.ganhoPendente || 0);
+        pend.push({ aluno: aluno.usuario, nome: aluno.nome, turma: aluno.turma, atividade: idA, habilidade: hb,
+          nota: r.nota === undefined ? null : r.ultima !== undefined ? r.ultima : r.nota, acertos: r.acertos, total: r.total,
+          ganho, feitoEm: r.feitaEm, erradas: [], livres: r.livres || [] });
+      }));
+      enviarResultados(pend).then(ok => {
+        if (!ok) return;
+        pend.forEach(l => { const r = resultados[l.atividade][l.habilidade]; r.enviado = r.feitaEm; r.ganhoPendente = 0; });
+        try { localStorage.setItem("sedm_res_" + aluno.usuario, JSON.stringify(resultados)); } catch (e) {}
+      });
+    })();
     document.getElementById("statKcoin").innerHTML = COIN_SVG + " " + banco;
     document.getElementById("kcTxt").innerHTML = COIN_SVG + " " + banco + " KCOIN";
     document.getElementById("kcBar").style.width = Math.min(100, banco) + "%";

@@ -166,6 +166,16 @@
     .conectado .gh-on { display: block; }
     .conectado .gh-off { display: none; }
 
+    /* Planilha de resultados */
+    .codigo-box { width: 100%; height: 180px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; background: var(--uk-blue); color: #eef1fb; border-radius: 12px; padding: 12px; border: none; }
+    .plan-on { display: none; }
+    .ligada .plan-on { display: block; }
+    .ligada .plan-off { display: none; }
+    .livre-item { border-top: 1px solid var(--line); padding: 10px 0; }
+    .livre-item:first-child { border-top: none; }
+    .livre-item b { display: block; }
+    .livre-item small { color: var(--ink-soft); display: block; margin-bottom: 4px; }
+
     /* Desempenho */
     .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 18px; }
     .kpi { background: var(--white); border: 2px solid var(--line); border-radius: 14px; padding: 14px; }
@@ -469,7 +479,7 @@
       <div class="panel main">
         <h2>Registrar troca de KCOIN</h2>
         <p class="lead">Quando o aluno trocar 100 KCOIN por 2 pontos, zere o banco dele aqui. O ciclo recomeça do zero.
-          O saldo fica guardado no aparelho do aluno, então peça para ele mostrar a tela com o banco antes de zerar.</p>
+          Com a planilha ligada (aba Desempenho), o banco de cada aluno aparece ao lado do nome. Sem a planilha, peça para o aluno mostrar a tela com o banco antes de zerar.</p>
         <div class="grid2">
           <div class="field"><label for="kTurma">Turma</label><select id="kTurma"></select></div>
           <div class="field"><label for="kAluno">Aluno</label><select id="kAluno"></select></div>
@@ -503,10 +513,37 @@
 
     <!-- ========== DESEMPENHO ========== -->
     <div class="view" id="vDesempenho">
-      <div class="notice">Os resultados aparecem aqui quando os alunos começarem a fazer as atividades.</div>
+      <div class="panel" id="planPanel">
+        <div class="plan-off">
+          <h2>Ligar a planilha de resultados</h2>
+          <p class="lead">Hoje cada resultado fica só no celular do aluno. Com a planilha do Google ligada, toda atividade feita chega aqui, com notas, KCOIN e respostas de escrita. As atividades que os alunos já fizeram são enviadas na próxima vez que eles abrirem o site.</p>
+          <ol class="gh-steps">
+            <li>Abra <a href="https://sheets.new" target="_blank" rel="noopener" style="color:var(--uk-red);font-weight:800">uma planilha nova do Google</a> e dê o nome <b>Share English DM - Resultados</b>.</li>
+            <li>No menu, clique em <b>Extensões &gt; Apps Script</b>. Apague o que estiver escrito e cole o código abaixo (botão Copiar código). Clique no disquete para salvar.</li>
+            <li>Clique em <b>Implantar &gt; Nova implantação</b>. Na engrenagem, escolha <b>App da Web</b>. Em <b>Executar como</b>, deixe <b>Eu</b>. Em <b>Quem pode acessar</b>, escolha <b>Qualquer pessoa</b>. Clique em <b>Implantar</b>.</li>
+            <li>O Google pede autorização: escolha a sua conta, clique em <b>Avançado</b> e depois em <b>Acessar ... (não seguro)</b> e <b>Permitir</b>. O aviso aparece porque o script é seu e não passou por revisão do Google.</li>
+            <li>Copie o <b>URL do app da Web</b> (termina em <b>/exec</b>), cole abaixo e clique em Ligar.</li>
+          </ol>
+          <textarea class="codigo-box" id="planCodigo" readonly></textarea>
+          <div class="row-btns" style="margin:10px 0 16px"><button class="btn sec small" id="btnCopiarCodigo">Copiar código</button></div>
+          <div class="field" style="max-width:640px">
+            <label for="planUrl">URL do app da Web</label>
+            <input id="planUrl" autocomplete="off" spellcheck="false" placeholder="https://script.google.com/macros/s/.../exec">
+          </div>
+          <div class="err" id="planErr" role="alert"></div>
+          <button class="btn" id="btnLigarPlan">Ligar</button>
+        </div>
+        <div class="plan-on">
+          <div class="row-btns" style="justify-content:space-between">
+            <div><h2>Planilha ligada</h2><p class="hint" id="planInfo"></p></div>
+            <div class="row-btns"><button class="btn small" id="btnAtualizar">Atualizar resultados</button><button class="btn sec small" id="btnReconfig">Configurar de novo</button></div>
+          </div>
+        </div>
+      </div>
 
       <div class="turma-bar">
         <select id="dTurma"></select>
+        <select id="dAtiv" style="width:auto;min-width:240px"></select>
         <span class="count" id="dSemanaLbl"></span>
       </div>
 
@@ -534,10 +571,16 @@
         <h2>Alunos</h2>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Nome</th><th>Listening</th><th>Reading</th><th>Writing</th><th>Speaking</th><th>Média</th><th>Último acesso</th></tr></thead>
+            <thead><tr><th>Nome</th><th>Listening</th><th>Reading</th><th>Writing</th><th>Speaking</th><th>Média</th><th>KCOIN</th><th>Último envio</th></tr></thead>
             <tbody id="tbDesempenho"></tbody>
           </table>
         </div>
+        <p class="hint" style="margin-top:8px">Mostra a melhor nota de cada aluno. KCOIN é o banco atual (desde a última troca).</p>
+      </div>
+
+      <div class="panel">
+        <h2>Respostas de escrita e fala para corrigir</h2>
+        <div id="livres"><p class="hint">Nenhuma resposta ainda.</p></div>
       </div>
     </div>
 
@@ -552,6 +595,7 @@
 <script>/* Carrega sempre a versão mais nova (o GitHub Pages guarda cópias por até 10 minutos) */
   document.write('<script src="semanas.js?v=' + Date.now() + '"><\/script>');</script>
 <script>document.write('<script src="kcoin.js?v=' + Date.now() + '"><\/script>');</script>
+<script>document.write('<script src="servidor.js?v=' + Date.now() + '"><\/script>');</script>
 <script>
   /* ============================================================
      CONFIGURAÇÃO
@@ -1095,7 +1139,7 @@
     sel.innerHTML = '<option value="">Escolha a turma...</option>' + ts.map(t => '<option>' + t + '</option>').join("");
     if (ts.includes(v)) sel.value = v;
     const lista = alunos.filter(a => a.turma === sel.value && a.id).sort((a, b) => a.nome.localeCompare(b.nome));
-    $("kAluno").innerHTML = lista.length ? lista.map(a => '<option value="' + a.id + '">' + a.nome + '</option>').join("") : '<option value="">Escolha a turma primeiro</option>';
+    $("kAluno").innerHTML = lista.length ? lista.map(a => { const b = typeof bancoDoAluno === "function" ? bancoDoAluno(a.id) : null; return '<option value="' + a.id + '">' + a.nome + (b === null ? "" : " · " + b + " KCOIN") + '</option>'; }).join("") : '<option value="">Escolha a turma primeiro</option>';
     $("kHistorico").innerHTML = kTrocas.length
       ? '<div class="table-wrap"><table><thead><tr><th>Aluno</th><th>Turma</th><th>Data</th></tr></thead><tbody>' +
         kTrocas.slice().reverse().map(t => '<tr><td>' + t.nome + '</td><td>' + t.turma + '</td><td>' + new Date(t.quando).toLocaleDateString("pt-BR") + '</td></tr>').join("") + '</tbody></table></div>'
@@ -1123,31 +1167,136 @@
     }
   });
 
-  /* ---------------- Desempenho ---------------- */
-  // Resultados reais virão da planilha do Google. Por enquanto, ninguém fez atividades.
-  const RESULTADOS = [];   // { usuario, semana, habilidade, nota, quando }
+  /* ---------------- Desempenho (planilha do Google) ---------------- */
+  const PLAN_KEY = "sedm_planilha";
+  const CODIGO_SCRIPT = "// Share English DM: recebe os resultados dos alunos e entrega para a área do professor.\nconst CHAVE = \"__CHAVE__\";\nconst CABECALHO = [\"recebido_em\", \"aluno_id\", \"nome\", \"turma\", \"atividade\", \"habilidade\", \"nota\", \"acertos\", \"total\", \"kcoin_ganho\", \"feito_em\", \"erradas\", \"respostas_livres\", \"codigo\"];\n\nfunction aba_() {\n  const ss = SpreadsheetApp.getActiveSpreadsheet();\n  let sh = ss.getSheetByName(\"Resultados\");\n  if (!sh) { sh = ss.insertSheet(\"Resultados\"); sh.appendRow(CABECALHO); sh.setFrozenRows(1); }\n  return sh;\n}\nfunction json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }\nfunction texto_(v) { v = v === null || v === undefined ? \"\" : String(v); return /^[=+\\-@]/.test(v) ? \"'\" + v : v; }\n\nfunction doPost(e) {\n  const lock = LockService.getScriptLock();\n  lock.waitLock(20000);\n  try {\n    const dados = JSON.parse(e.postData.contents);\n    const sh = aba_();\n    let novas = 0;\n    (dados.linhas || []).slice(0, 60).forEach(function (l) {\n      const codigo = [l.aluno, l.atividade, l.habilidade, l.feitoEm].join(\"|\");\n      if (sh.createTextFinder(codigo).matchEntireCell(true).findNext()) return;\n      sh.appendRow([new Date(), texto_(l.aluno), texto_(l.nome), texto_(l.turma), texto_(l.atividade), texto_(l.habilidade),\n        l.nota === null || l.nota === undefined ? \"\" : Number(l.nota), Number(l.acertos) || 0, Number(l.total) || 0,\n        Number(l.ganho) || 0, texto_(l.feitoEm), texto_((l.erradas || []).join(\" || \")), texto_(JSON.stringify(l.livres || [])), codigo]);\n      novas++;\n    });\n    return json_({ ok: true, novas: novas });\n  } finally {\n    lock.releaseLock();\n  }\n}\n\nfunction doGet(e) {\n  if (!e.parameter || e.parameter.chave !== CHAVE) return json_({ erro: \"chave\" });\n  return json_({ ok: true, linhas: aba_().getDataRange().getValues().slice(1) });\n}\n";
+  let plan = ler(PLAN_KEY, null) || {};
+  if (!plan.chave) { plan.chave = Array.from(crypto.getRandomValues(new Uint8Array(18))).map(b => b.toString(36).padStart(2, "0")).join("").slice(0, 28); gravar(PLAN_KEY, plan); }
+  let dados = null;   // linhas vindas da planilha
+  const HABK = ["listening", "reading", "writing", "speaking"];
+
+  function mostrarPlan() {
+    $("planPanel").classList.toggle("ligada", !!plan.url);
+    $("planCodigo").value = CODIGO_SCRIPT.replace("__CHAVE__", plan.chave);
+    if (plan.url) $("planInfo").textContent = dados ? dados.length + " envios recebidos · atualizado às " + new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "Buscando resultados...";
+  }
+  $("btnCopiarCodigo").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText($("planCodigo").value); toast("Código copiado."); }
+    catch (e) { $("planCodigo").select(); toast("Código selecionado. Use Ctrl+C para copiar."); }
+  });
+  async function buscarResultados() {
+    if (!plan.url) return false;
+    const r = await fetch(plan.url + "?chave=" + encodeURIComponent(plan.chave) + "&t=" + Date.now());
+    const j = await r.json();
+    if (j.erro) throw new Error(j.erro);
+    dados = (j.linhas || []).map(l => ({ recebido: l[0], aluno: String(l[1]), nome: l[2], turma: l[3], atividade: l[4], hab: l[5],
+      nota: l[6] === "" ? null : Number(l[6]), acertos: l[7], total: l[8], ganho: Number(l[9]) || 0, feitoEm: String(l[10]),
+      erradas: l[11] ? String(l[11]).split(" || ") : [], livres: (() => { try { return JSON.parse(l[12] || "[]"); } catch (e) { return []; } })() }));
+    return true;
+  }
+  async function atualizar() {
+    try { await buscarResultados(); mostrarPlan(); renderDesempenho(); renderKcoin(); }
+    catch (e) { $("planInfo").textContent = "Não consegui buscar os resultados (" + e.message + "). Confira a internet e clique em Atualizar."; }
+  }
+  $("btnAtualizar").addEventListener("click", atualizar);
+  $("btnReconfig").addEventListener("click", () => { plan.url = ""; gravar(PLAN_KEY, plan); dados = null; mostrarPlan(); renderDesempenho(); });
+  $("btnLigarPlan").addEventListener("click", async () => {
+    const err = $("planErr"); err.classList.remove("show");
+    const url = $("planUrl").value.trim();
+    if (!/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec$/.test(url)) { err.textContent = "Cole o URL do app da Web completo. Ele começa com https://script.google.com/macros/s/ e termina em /exec."; err.classList.add("show"); return; }
+    plan.url = url;
+    try { await buscarResultados(); }
+    catch (e) {
+      plan.url = "";
+      err.textContent = e.message === "chave"
+        ? "A planilha respondeu, mas o código colado nela é de outra versão. Copie o código desta página de novo, cole no Apps Script, salve e faça uma nova implantação."
+        : "Não consegui falar com a planilha. Confira se a implantação está como App da Web e se Quem pode acessar está em Qualquer pessoa.";
+      err.classList.add("show"); return;
+    }
+    gravar(PLAN_KEY, plan); mostrarPlan(); renderDesempenho(); renderKcoin();
+    // Publica o endereço para os alunos começarem a enviar
+    const texto = "/* Share English DM: endereço da planilha do Google que recebe os resultados dos alunos.\n   Atualizado pela área do professor (aba Desempenho). */\nwindow.SEDM_SERVIDOR = " + JSON.stringify(url) + ";\n";
+    if (ghToken) publicar("Planilha ligada ao site.", () => salvarNoGitHub("servidor.js", texto, "Liga a planilha de resultados"));
+    else {
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(new Blob([texto], { type: "text/javascript;charset=utf-8" }));
+      link.download = "servidor.js"; link.click();
+      toast("Planilha ligada. Envie o servidor.js baixado para o GitHub para os alunos começarem a mandar resultados.");
+    }
+  });
+
+  // Banco de KCOIN do aluno pela planilha: soma do que ganhou desde a última troca
+  function bancoDoAluno(id) {
+    if (!dados) return null;
+    const zerado = kZerados[id] || "";
+    return dados.filter(d => d.aluno === id && d.feitoEm > zerado).reduce((s, d) => s + d.ganho, 0);
+  }
 
   function renderDesempenho() {
     const turma = $("dTurma").value;
     const lista = alunos.filter(a => a.turma === turma).sort((a, b) => a.nome.localeCompare(b.nome));
     const n = lista.length;
-    $("dSemanaLbl").textContent = "Nenhuma semana publicada ainda";
-    $("kAcessaram").textContent = "0/" + n;
-    $("kCompletas").textContent = "0";
-    $("kMedia").textContent = "-";
-    $("kNao").textContent = n;
-    $("barsSkill").innerHTML = HAB.map(h =>
-      '<div class="bar-row"><span>' + h + '</span><div class="bar"><div style="width:0%"></div></div><span>-</span></div>').join("");
-    $("missed").innerHTML = '<li style="list-style:none;margin-left:0" class="hint">Ainda não há respostas.</li>';
-    $("tbDesempenho").innerHTML = n ? lista.map(a =>
-      '<tr><td>' + a.nome + '</td>' + HAB.map(() => '<td class="cell-no">-</td>').join("") +
-      '<td><strong>-</strong></td><td><span class="tag-none">Não entrou</span></td></tr>').join("")
-      : '<tr><td colspan="7" class="empty">Nenhum aluno nesta turma.</td></tr>';
+    // atividades desta turma
+    const ativs = (window.SEMANAS || []).filter(sm => sm.turmas.includes(turma)).sort((a, b) => b.semana.localeCompare(a.semana));
+    const selA = $("dAtiv"), antes = selA.value;
+    selA.innerHTML = ativs.length ? ativs.map(a => '<option value="' + a.id + '">' + a.titulo + ' (' + a.periodo.replace(/ de \d{4}$/, "") + ')</option>').join("") : '<option value="">Nenhuma atividade para esta turma</option>';
+    if (ativs.some(a => a.id === antes)) selA.value = antes;
+    const idA = selA.value;
+    $("dSemanaLbl").textContent = !plan.url ? "Ligue a planilha para ver os resultados" : dados ? "" : "Carregando...";
+
+    const linhas = (dados || []).filter(d => d.atividade === idA && (d.turma === turma || lista.some(a => a.id === d.aluno)));
+    const porAluno = {};
+    linhas.forEach(d => {
+      const m = porAluno[d.aluno] = porAluno[d.aluno] || { notas: {}, ultimo: "" };
+      const atual = m.notas[d.hab];
+      const val = d.nota === null ? "ok" : d.nota;
+      if (atual === undefined || (typeof val === "number" && (atual === "ok" || val > atual))) m.notas[d.hab] = val;
+      if (String(d.recebido) > m.ultimo) m.ultimo = String(d.recebido);
+    });
+    const habsAtiv = [...new Set(linhas.map(d => d.hab))];
+    const nHab = Math.max(1, habsAtiv.length);
+    const ids = Object.keys(porAluno);
+    const todasNotas = ids.flatMap(id => Object.values(porAluno[id].notas).filter(v => typeof v === "number"));
+    $("kAcessaram").textContent = ids.length + "/" + n;
+    $("kCompletas").textContent = ids.filter(id => Object.keys(porAluno[id].notas).length >= nHab).length;
+    $("kMedia").textContent = todasNotas.length ? (todasNotas.reduce((a, b) => a + b, 0) / todasNotas.length).toFixed(1).replace(".", ",") : "-";
+    $("kNao").textContent = Math.max(0, n - ids.length);
+
+    $("barsSkill").innerHTML = HABK.map((h, k) => {
+      const ns = ids.map(id => porAluno[id].notas[h]).filter(v => typeof v === "number");
+      const m = ns.length ? ns.reduce((a, b) => a + b, 0) / ns.length : null;
+      return '<div class="bar-row"><span>' + HAB[k] + '</span><div class="bar' + (m !== null && m < 7 ? " red" : "") + '"><div style="width:' + (m || 0) * 10 + '%"></div></div><span>' + (m === null ? "-" : m.toFixed(1).replace(".", ",")) + '</span></div>';
+    }).join("");
+
+    const contagem = {};
+    linhas.forEach(d => d.erradas.forEach(e => { const k = HAB[HABK.indexOf(d.hab)] + " · " + e; contagem[k] = (contagem[k] || 0) + 1; }));
+    const top = Object.entries(contagem).sort((a, b) => b[1] - a[1]).slice(0, 5);
+    $("missed").innerHTML = top.length ? top.map(([q, c]) => '<li><strong>' + q + '</strong><small>' + c + (c === 1 ? " erro" : " erros") + '</small></li>').join("")
+      : '<li style="list-style:none;margin-left:0" class="hint">Ainda não há respostas.</li>';
+
+    const fmtN = v => v === undefined ? '<td class="cell-no">-</td>' : v === "ok" ? '<td class="cell-ok">✓</td>' : '<td class="cell-ok">' + String(v).replace(".", ",") + '</td>';
+    $("tbDesempenho").innerHTML = n ? lista.map(a => a).sort((x, y) => (porAluno[y.id] ? 1 : 0) - (porAluno[x.id] ? 1 : 0) || x.nome.localeCompare(y.nome)).map(a => {
+      const m = porAluno[a.id];
+      const ns = m ? Object.values(m.notas).filter(v => typeof v === "number") : [];
+      const media = ns.length ? (ns.reduce((x, y) => x + y, 0) / ns.length).toFixed(1).replace(".", ",") : "-";
+      const banco = bancoDoAluno(a.id);
+      return '<tr><td>' + a.nome + '</td>' + HABK.map(h => fmtN(m ? m.notas[h] : undefined)).join("") +
+        '<td><strong>' + media + '</strong></td><td>' + (banco === null ? "-" : banco) + '</td><td>' +
+        (m ? new Date(m.ultimo).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : '<span class="tag-none">Não fez</span>') + '</td></tr>';
+    }).join("") : '<tr><td colspan="8" class="empty">Nenhum aluno nesta turma.</td></tr>';
+
+    const livres = linhas.filter(d => d.livres && d.livres.length);
+    const nomeDe = id => (alunos.find(a => a.id === id) || {}).nome || id;
+    $("livres").innerHTML = livres.length ? livres.map(d => d.livres.map(l =>
+      '<div class="livre-item"><b>' + nomeDe(d.aluno) + ' · ' + HAB[HABK.indexOf(d.hab)] + '</b><small>' + (l.pergunta || "") + '</small>' +
+      String(l.resposta || "").replace(/[<>&]/g, c => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" }[c])) + '</div>').join("")).join("")
+      : '<p class="hint">Nenhuma resposta ainda.</p>';
   }
+  $("dAtiv").addEventListener("change", renderDesempenho);
   $("dTurma").addEventListener("change", renderDesempenho);
 
   /* ---------------- Início ---------------- */
-  function iniciarPainel() { renderAlunos(); renderSelects(); renderDesempenho(); renderAtividades(); salvarRascunho(); mostrarConexao(); renderKcoin(); }
+  function iniciarPainel() { renderAlunos(); renderSelects(); renderDesempenho(); renderAtividades(); salvarRascunho(); mostrarConexao(); renderKcoin(); mostrarPlan(); if (plan.url) atualizar(); }
   if (ler(PROF_KEY, null)) entrarPainel();
 </script>
 </body>
