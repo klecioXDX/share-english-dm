@@ -864,10 +864,12 @@
     let sha;
     const atual = await ghFetch(base + "?ref=" + GH.ramo + "&t=" + Date.now(), { cache: "no-store" });
     if (atual.status === 401) throw new Error("token");
+    if (atual.status === 403) throw new Error("permissao");
     if (atual.ok) sha = (await atual.json()).sha;
     const put = await ghFetch(base, { method: "PUT", body: JSON.stringify({ message: mensagem, content: b64(conteudo), branch: GH.ramo, sha }) });
-    if (put.status === 401 || put.status === 403) throw new Error("token");
-    if (!put.ok) throw new Error("HTTP " + put.status);
+    if (put.status === 401) throw new Error("token");
+    if (put.status === 403 || put.status === 404) throw new Error("permissao");
+    if (!put.ok) { let msg = ""; try { msg = (await put.json()).message || ""; } catch (e) {} throw new Error("HTTP " + put.status + (msg ? ": " + msg : "")); }
   }
   function statusGh(tipo, texto) {
     const el = $("ghStatus"); el.className = "gh-status " + (tipo || ""); el.textContent = texto;
@@ -879,7 +881,8 @@
     statusGh("busy", "Salvando no site...");
     fila = fila.then(tarefa).then(() => { statusGh("ok", "Site atualizado ✓"); toast(descricao + " Os alunos veem em cerca de 1 minuto."); return true; })
       .catch(err => {
-        if (err.message === "token") { statusGh("bad", "Reconecte o GitHub"); toast("O código do GitHub não funcionou (venceu ou foi apagado). Conecte de novo na aba Atividades."); }
+        if (err.message === "token") { statusGh("bad", "Reconecte o GitHub"); toast("O GitHub recusou o código: ele venceu ou foi apagado. Gere outro e conecte de novo na aba Atividades."); }
+        else if (err.message === "permissao") { statusGh("bad", "Código sem permissão de escrita"); toast("O código só tem permissão de leitura. No GitHub, edite o código e coloque Contents em Read and write."); }
         else { statusGh("bad", "Erro ao salvar"); toast("Não consegui salvar no site (" + err.message + "). Verifique a internet e tente de novo."); }
         return false;
       });
@@ -898,12 +901,18 @@
       const r = await ghFetch("/repos/" + GH.dono + "/" + GH.repo);
       const j = r.ok ? await r.json() : null;
       if (!j || !j.permissions || !j.permissions.push) throw new Error("sem permissão");
+      const teste = await ghFetch("/repos/" + GH.dono + "/" + GH.repo + "/contents/semanas.js", { method: "PUT",
+        body: JSON.stringify({ message: "teste de permissão", content: b64("teste"), branch: GH.ramo, sha: "0000000000000000000000000000000000000000" }) });
+      if (teste.status === 403 || teste.status === 404) throw new Error("leitura");
+      if (teste.status === 401) throw new Error("invalido");
       gravar(GH_KEY, ghToken); $("ghToken").value = ""; mostrarConexao();
       toast("GitHub conectado. As mudanças agora vão direto para o site.");
       if (JSON.stringify(semanas) !== PUBLICADO) publicarSemanas();
     } catch (e) {
       ghToken = null;
-      err.textContent = "Não funcionou. Confira se o código foi copiado inteiro e se, em Contents, está marcado Read and write para o repositório share-english-dm.";
+      err.textContent = e.message === "leitura"
+        ? "O código foi aceito, mas só tem permissão de leitura. No GitHub, edite o código: em Permissions > Contents, troque Read-only por Read and write, salve e conecte de novo."
+        : "Não funcionou. Confira se o código foi copiado inteiro, se ainda está válido e se o repositório share-english-dm foi escolhido em Repository access.";
       err.classList.add("show");
     }
   });
