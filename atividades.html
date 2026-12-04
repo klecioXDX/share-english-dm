@@ -236,9 +236,42 @@
     .bim .notas3 b { font-family: "Bricolage Grotesque", sans-serif; font-size: 20px; color: var(--uk-blue); }
     .bim .notas3 b.vazia { color: #b8bfd3; font-size: 16px; }
     .notas-aviso { background: var(--white); border: 2px dashed var(--line); border-radius: 14px; padding: 16px; font-weight: 700; color: var(--ink-soft); margin-bottom: 12px; display: none; }
+    /* ---------- Mensagens ---------- */
+    .msg-card { background: var(--white); border: 2px solid var(--line); border-radius: 16px; padding: 16px; margin-bottom: 16px; }
+    .msg-card h3 { font-size: 17px; font-weight: 800; margin-bottom: 10px; color: var(--uk-blue); }
+    .destinos { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; }
+    .dest { position: relative; background: var(--white); border: 2px solid var(--line); border-radius: 14px; padding: 10px 6px 8px; cursor: pointer; text-align: center; font-family: inherit; color: var(--ink); }
+    .dest .av { width: 58px; height: 58px; border-radius: 50%; overflow: hidden; margin: 0 auto 6px; border: 2px solid var(--line); background: var(--uk-blue); display: grid; place-items: center; }
+    .dest .av svg { width: 100%; height: 100%; display: block; }
+    .dest .av.prof { background: var(--uk-red); color: #fff; }
+    .dest .av.prof svg { width: 30px; height: 30px; }
+    .dest b { display: block; font-size: 14px; font-weight: 800; }
+    .dest small { display: block; font-size: 12px; color: var(--ink-soft); font-weight: 700; }
+    .dest.sel { border-color: var(--uk-blue); box-shadow: 3px 3px 0 var(--uk-red); background: #eef2fb; }
+    .dest.sel::after { content: "✓"; position: absolute; top: 6px; right: 8px; background: var(--uk-blue); color: #fff; border-radius: 50%; width: 20px; height: 20px; font-size: 12px; font-weight: 800; display: grid; place-items: center; }
+    .msg-txt { width: 100%; min-height: 96px; border: 2px solid var(--line); border-radius: 12px; padding: 10px 12px; font: inherit; font-size: 16px; resize: vertical; margin-top: 12px; }
+    .msg-txt:focus { outline: none; border-color: var(--uk-blue); }
+    .msg-linha { display: flex; align-items: center; gap: 10px; margin-top: 8px; flex-wrap: wrap; }
+    .msg-linha .info { flex: 1; font-size: 13px; color: var(--ink-soft); font-weight: 700; }
+    .btn-msg { background: var(--uk-blue); color: #fff; border: 0; border-radius: 12px; padding: 11px 18px; font: inherit; font-weight: 800; cursor: pointer; box-shadow: 3px 3px 0 var(--uk-red); }
+    .btn-msg:disabled { opacity: .5; cursor: default; box-shadow: none; }
+    .conversa { border: 2px solid var(--line); border-radius: 14px; padding: 12px; margin-bottom: 12px; background: var(--white); }
+    .conversa.nova { border-color: var(--uk-red); }
+    .balao { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 10px; }
+    .balao .mini { width: 36px; height: 36px; border-radius: 50%; overflow: hidden; flex: none; background: var(--uk-blue); display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 14px; }
+    .balao .mini svg { width: 100%; height: 100%; display: block; }
+    .balao .mini.prof { background: var(--uk-red); }
+    .balao .corpo { background: #f1f4fb; border-radius: 4px 14px 14px 14px; padding: 8px 12px; flex: 1; min-width: 0; }
+    .balao.eu .corpo { background: #e7f5f0; }
+    .balao .quem { font-size: 12px; font-weight: 800; color: var(--ink-soft); }
+    .balao .quem .tag-nova { background: var(--uk-red); color: #fff; border-radius: 999px; padding: 0 7px; margin-left: 6px; font-size: 11px; }
+    .balao p { white-space: pre-wrap; word-wrap: break-word; font-size: 15px; margin-top: 2px; }
+    .responder { display: flex; gap: 8px; margin-top: 4px; }
+    .responder textarea { flex: 1; min-height: 44px; border: 2px solid var(--line); border-radius: 12px; padding: 8px 10px; font: inherit; font-size: 15px; resize: vertical; }
+    .msg-vazio { color: var(--ink-soft); font-weight: 700; text-align: center; padding: 18px; }
     .vistos-total { margin-top: 16px; background: var(--uk-blue); color: #fff; border-radius: 14px; padding: 14px 18px; font-weight: 800; font-size: 17px; display: flex; justify-content: space-between; }
     .vistos-dica { color: var(--ink-soft); font-size: 14px; margin-top: 10px; }
-    @media (max-width: 680px) { .bim-grid { grid-template-columns: 1fr 1fr; } .aba { font-size: 13px; padding: 9px 4px; gap: 5px; flex-direction: column; } .aba svg { width: 18px; height: 18px; } }
+    @media (max-width: 680px) { .abas { display: grid; grid-template-columns: repeat(3, 1fr); } .bim-grid { grid-template-columns: 1fr 1fr; } .aba { font-size: 13px; padding: 9px 4px; gap: 5px; flex-direction: column; } .aba svg { width: 18px; height: 18px; } }
 
     /* ---------- Semana atual ---------- */
     .week {
@@ -428,7 +461,40 @@
       <button class="aba" data-sec="secNotas" role="tab">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
         Notas</button>
+      <button class="aba" data-sec="secPergunte" role="tab">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M9.8 9.6a2.3 2.3 0 0 1 4.4.9c0 1.5-2.2 2-2.2 3.2"/><path d="M12 16.6h.01"/></svg>
+        Pergunte <span class="aba-n" id="abaPergN"></span></button>
+      <button class="aba" data-sec="secNotif" role="tab" id="abaNotif" style="display:none">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg>
+        Notificações <span class="aba-n" id="abaNotifN"></span></button>
     </nav>
+
+    <section id="secPergunte" style="display:none">
+      <div class="vistos-head">
+        <h2>Pergunte ao monitor ou ao professor</h2>
+        <p>Escolha para quem vai a sua mensagem. Pode marcar mais de um.</p>
+      </div>
+      <div class="notas-aviso" id="msgAviso">Para mandar mensagens, toque em Sair e entre de novo com seu nome e sobrenome.</div>
+      <div class="msg-card">
+        <h3>Para quem?</h3>
+        <div class="destinos" id="destinos"></div>
+        <textarea class="msg-txt" id="msgTexto" maxlength="600" placeholder="Escreva sua dúvida ou recado..."></textarea>
+        <div class="msg-linha">
+          <span class="info" id="msgInfo">O professor pode ver todas as mensagens do site.</span>
+          <button class="btn-msg" id="msgEnviar" disabled>Enviar</button>
+        </div>
+      </div>
+      <div class="vistos-head"><h2 style="font-size:20px">Suas mensagens</h2></div>
+      <div id="minhasConversas"></div>
+    </section>
+
+    <section id="secNotif" style="display:none">
+      <div class="vistos-head">
+        <h2>Notificações de monitor</h2>
+        <p>Dúvidas que os colegas mandaram para você. Responda por aqui.</p>
+      </div>
+      <div id="notifConversas"></div>
+    </section>
 
     <section id="secNotas" style="display:none">
       <div class="vistos-head">
@@ -529,6 +595,8 @@
   <script>document.write('<script src="extras.js?v=' + Date.now() + '"><\/script>');</script>
   <script>document.write('<script src="notas.js?v=' + Date.now() + '"><\/script>');</script>
   <script>document.write('<script src="servidor.js?v=' + Date.now() + '"><\/script>');</script>
+  <script>document.write('<script src="alunos.js?v=' + Date.now() + '"><\/script>');</script>
+  <script>document.write('<script src="monitores.js?v=' + Date.now() + '"><\/script>');</script>
   <script>
     /* ============================================================
        CONFIGURAÇÃO
@@ -791,7 +859,8 @@
 
     document.querySelectorAll(".aba").forEach(b => b.addEventListener("click", () => {
       document.querySelectorAll(".aba").forEach(x => x.classList.toggle("ativa", x === b));
-      ["secAtividades", "secVistos", "secExtras", "secNotas"].forEach(id => { document.getElementById(id).style.display = b.dataset.sec === id ? "" : "none"; });
+      document.querySelectorAll(".aba").forEach(x => { document.getElementById(x.dataset.sec).style.display = x === b ? "" : "none"; });
+      if (window.aoAbrirAba) window.aoAbrirAba(b.dataset.sec);
     }));
 
     // ---- Próximo sábado ----
@@ -989,6 +1058,143 @@
     });
 
     aplicarAvatar();
+
+    /* ============================================================
+       MENSAGENS: dúvidas para monitores e professor
+       ============================================================ */
+    (function () {
+      const URL_S = window.SEDM_SERVIDOR;
+      const MON = (window.MONITORES || []).filter(id => id !== "");
+      const BASE = {}; (typeof ALUNOS_BASE !== "undefined" ? ALUNOS_BASE : []).forEach(a => BASE[a.id] = a);
+      const eu = aluno.usuario, souMonitor = MON.includes(eu);
+      const podeFalar = !!(aluno.c && URL_S);
+      const esc = t => String(t).replace(/[<>&"]/g, c => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" }[c]));
+      const PROF_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2.5 9 2.5 12 0v-5"/></svg>';
+      const nomeDe = id => id === "prof" ? "Professor" : id === eu ? "Você" : (BASE[id] ? BASE[id].n : "Aluno");
+      const turmaDe = id => BASE[id] ? BASE[id].t.split(" - ")[0] : "";
+      const AV_CACHE = "sedm_av_monitores";
+      let avatares = {}; try { avatares = JSON.parse(localStorage.getItem(AV_CACHE)) || {}; } catch (e) {}
+      const avDe = id => id === eu ? desenharAvatar(avatarSalvo || AVATAR_PADRAO) : desenharAvatar(Object.assign({}, AVATAR_PADRAO, avatares[id] || {}));
+      const mini = id => id === "prof" ? '<div class="mini prof">' + PROF_SVG + '</div>' :
+        (MON.includes(id) || id === eu) ? '<div class="mini">' + avDe(id) + '</div>' : '<div class="mini">' + esc(nomeDe(id).charAt(0)) + '</div>';
+      const quando = iso => { const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) + " " + d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }); };
+
+      if (souMonitor) document.getElementById("abaNotif").style.display = "";
+      if (!podeFalar) document.getElementById("msgAviso").style.display = "block";
+
+      async function chamar(corpo) {
+        const r = await fetch(URL_S, { method: "POST", body: JSON.stringify(Object.assign({ id: eu, c: aluno.c }, corpo)) });
+        return r.json();
+      }
+
+      // O monitor manda o avatar dele para aparecer para os colegas
+      window.enviarAvatarMonitor = function () {
+        if (!souMonitor || !podeFalar || !avatarSalvo) return;
+        const j = JSON.stringify(avatarSalvo), k = "sedm_av_env_" + eu;
+        try { if (localStorage.getItem(k) === j) return; } catch (e) {}
+        chamar({ acao: "avatar", av: avatarSalvo }).then(r => { if (r.ok) try { localStorage.setItem(k, j); } catch (e) {} }).catch(() => {});
+      };
+      enviarAvatarMonitor();
+      document.getElementById("btnSalvar").addEventListener("click", () => setTimeout(enviarAvatarMonitor, 50));
+
+      // ---- Destinatários ----
+      const escolhidos = new Set();
+      function renderDestinos() {
+        const lista = ["prof"].concat(MON.filter(id => id !== eu && BASE[id]));
+        document.getElementById("destinos").innerHTML = lista.map(id =>
+          '<button class="dest' + (escolhidos.has(id) ? " sel" : "") + '" data-id="' + id + '">' +
+          (id === "prof" ? '<div class="av prof">' + PROF_SVG + '</div><b>Professor</b><small>Klécio</small>'
+            : '<div class="av">' + avDe(id) + '</div><b>' + esc(BASE[id].n) + '</b><small>Monitor · ' + esc(turmaDe(id)) + '</small>') + '</button>').join("");
+        document.querySelectorAll(".dest").forEach(b => b.addEventListener("click", () => {
+          const id = b.dataset.id; escolhidos.has(id) ? escolhidos.delete(id) : escolhidos.add(id);
+          b.classList.toggle("sel", escolhidos.has(id)); podeEnviar();
+        }));
+      }
+      const txt = document.getElementById("msgTexto"), btn = document.getElementById("msgEnviar"), info = document.getElementById("msgInfo");
+      function podeEnviar() { btn.disabled = !podeFalar || !escolhidos.size || !txt.value.trim(); }
+      txt.addEventListener("input", podeEnviar);
+      btn.addEventListener("click", async () => {
+        btn.disabled = true; btn.textContent = "Enviando...";
+        try {
+          const r = await chamar({ acao: "enviar", para: [...escolhidos], texto: txt.value.trim() });
+          if (r.ok) { txt.value = ""; escolhidos.clear(); renderDestinos(); mostrarToast("Mensagem enviada!"); await carregar(); }
+          else if (r.erro === "limite") mostrarToast("Você já mandou muitas mensagens hoje. Tente amanhã.");
+          else if (r.erro === "login") mostrarToast("Toque em Sair e entre de novo para mandar mensagens.");
+          else mostrarToast("Não deu para enviar agora. Tente de novo.");
+        } catch (e) { mostrarToast("Sem conexão. Tente de novo."); }
+        btn.textContent = "Enviar"; podeEnviar();
+      });
+
+      // ---- Conversas ----
+      let msgs = [];
+      const naoLida = m => m.para.includes(eu) && !m.lida_por.includes(eu);
+      function conversas(filtro) {
+        const raizes = msgs.filter(m => !m.resposta_a && filtro(m));
+        return raizes.map(r => ({ raiz: r, resp: msgs.filter(m => m.resposta_a === r.id).sort((a, b) => a.quando.localeCompare(b.quando)) }))
+          .sort((a, b) => ((b.resp.length ? b.resp[b.resp.length - 1].quando : b.raiz.quando)).localeCompare(a.resp.length ? a.resp[a.resp.length - 1].quando : a.raiz.quando));
+      }
+      function balao(m) {
+        const para = m.de === eu && !m.resposta_a ? ' para ' + m.para.map(nomeDe).join(", ") : "";
+        return '<div class="balao' + (m.de === eu ? " eu" : "") + '">' + mini(m.de) + '<div class="corpo"><div class="quem">' + esc(nomeDe(m.de)) +
+          (m.de !== eu && m.de !== "prof" && turmaDe(m.de) ? " · " + esc(turmaDe(m.de)) : "") + esc(para) + ' · ' + quando(m.quando) +
+          (naoLida(m) ? '<span class="tag-nova">nova</span>' : '') + '</div><p>' + esc(m.texto) + '</p></div></div>';
+      }
+      function renderLista(alvo, lista, vazio) {
+        const box = document.getElementById(alvo);
+        if (!lista.length) { box.innerHTML = '<div class="msg-vazio">' + vazio + '</div>'; return; }
+        box.innerHTML = "";
+        lista.forEach(cv => {
+          const div = document.createElement("div");
+          div.className = "conversa" + ([cv.raiz].concat(cv.resp).some(naoLida) ? " nova" : "");
+          div.innerHTML = [cv.raiz].concat(cv.resp).map(balao).join("") +
+            '<div class="responder"><textarea maxlength="600" placeholder="Responder..."></textarea><button class="btn-msg">Enviar</button></div>';
+          const ta = div.querySelector("textarea"), b = div.querySelector("button");
+          b.addEventListener("click", async () => {
+            const t = ta.value.trim(); if (!t) return;
+            const para = cv.raiz.de === eu ? cv.raiz.para : [cv.raiz.de];
+            b.disabled = true;
+            try { const r = await chamar({ acao: "enviar", para, texto: t, resposta_a: cv.raiz.id }); if (r.ok) { mostrarToast("Resposta enviada!"); await carregar(); } else mostrarToast("Não deu para enviar agora."); }
+            catch (e) { mostrarToast("Sem conexão. Tente de novo."); }
+            b.disabled = false;
+          });
+          box.appendChild(div);
+        });
+      }
+      const minhas = () => conversas(m => m.de === eu);
+      const recebidas = () => conversas(m => m.de !== eu && m.para.includes(eu));
+      const conta = cvs => cvs.reduce((n, cv) => n + [cv.raiz].concat(cv.resp).filter(naoLida).length, 0);
+      let abaAtual = "secAtividades";
+      function render() {
+        renderLista("minhasConversas", minhas(), "Você ainda não mandou nenhuma mensagem.");
+        renderLista("notifConversas", recebidas(), "Nenhuma dúvida por enquanto.");
+        document.getElementById("abaPergN").textContent = conta(minhas()) || "";
+        document.getElementById("abaNotifN").textContent = conta(recebidas()) || "";
+      }
+      function marcarLidas(cvs) {
+        const ids = []; cvs.forEach(cv => [cv.raiz].concat(cv.resp).forEach(m => { if (naoLida(m)) ids.push(m.id); }));
+        if (!ids.length) return;
+        chamar({ acao: "lida", ids }).catch(() => {});
+        setTimeout(() => { msgs.forEach(m => { if (ids.includes(m.id)) m.lida_por.push(eu); }); render(); }, 4000);
+      }
+      async function carregar() {
+        if (!podeFalar) return;
+        try { const r = await chamar({ acao: "caixa" }); if (r.ok) { msgs = r.mensagens; render(); if (abaAtual === "secPergunte") marcarLidas(minhas()); if (abaAtual === "secNotif") marcarLidas(recebidas()); } } catch (e) {}
+      }
+      window.aoAbrirAba = function (sec) {
+        abaAtual = sec;
+        if (sec === "secPergunte") marcarLidas(minhas());
+        if (sec === "secNotif") marcarLidas(recebidas());
+      };
+      async function carregarAvatares() {
+        if (!URL_S || !MON.length) return;
+        try {
+          const r = await fetch(URL_S + "?acao=avatares&ids=" + MON.join(",")).then(x => x.json());
+          if (r.ok) { avatares = r.avatares || {}; try { localStorage.setItem(AV_CACHE, JSON.stringify(avatares)); } catch (e) {} renderDestinos(); render(); }
+        } catch (e) {}
+      }
+      renderDestinos(); render(); carregar(); carregarAvatares();
+      setInterval(() => { if (!document.hidden) carregar(); }, 60000);
+    })();
   </script>
 </body>
 </html>

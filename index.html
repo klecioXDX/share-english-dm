@@ -437,7 +437,7 @@
 
         // Chave que abre as notas deste aluno (vem do próprio login; não fica em nenhum arquivo do site)
         const k = sha256("sedm-notas|" + usuario + ":" + senha);
-        const sessao = { usuario: u.id, nome: u.n.split(" ")[0], turma: u.t, entrouEm: new Date().toISOString(), k };
+        const sessao = { usuario: u.id, nome: u.n.split(" ")[0], turma: u.t, entrouEm: new Date().toISOString(), k, c: usuario + ":" + senha };
         salvarSessao(sessao);
         mostrarBoasVindas(sessao);
       }, 400);

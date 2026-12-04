@@ -199,6 +199,25 @@
     .n-grid input { width: 84px; text-align: center; font-size: 17px; font-weight: 700; padding: 8px 6px; }
     .n-grid input.salvo { border-color: var(--ok); }
     .n-grid input.erro { border-color: var(--uk-red); }
+    .tab-n { background: var(--uk-red); color: #fff; border-radius: 999px; font-size: 11.5px; padding: 1px 7px; font-weight: 800; }
+    .tab-n:empty { display: none; }
+    .m-sub { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+    .m-sub button { font: inherit; font-weight: 800; font-size: 14px; border: 2px solid var(--line); background: #fff; color: var(--uk-blue); border-radius: 10px; padding: 8px 14px; cursor: pointer; }
+    .m-sub button.on { background: var(--uk-blue); color: #fff; border-color: var(--uk-blue); }
+    .m-conv { border: 2px solid var(--line); border-radius: 14px; padding: 12px; margin-bottom: 12px; background: #fff; }
+    .m-conv.nova { border-color: var(--uk-red); }
+    .m-bal { display: flex; gap: 10px; margin-bottom: 8px; }
+    .m-bal .ini { width: 34px; height: 34px; border-radius: 50%; background: var(--uk-blue); color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 13px; flex: none; }
+    .m-bal .ini.prof { background: var(--uk-red); }
+    .m-bal .corpo { background: #f1f4fb; border-radius: 4px 14px 14px 14px; padding: 8px 12px; flex: 1; min-width: 0; }
+    .m-bal.prof .corpo { background: #fdecef; }
+    .m-bal .quem { font-size: 12px; font-weight: 800; color: var(--ink-soft); }
+    .m-bal .quem .nova { background: var(--uk-red); color: #fff; border-radius: 999px; padding: 0 7px; margin-left: 6px; font-size: 11px; }
+    .m-bal p { white-space: pre-wrap; word-wrap: break-word; font-size: 15px; margin-top: 2px; }
+    .m-resp { display: flex; gap: 8px; }
+    .m-resp textarea { flex: 1; min-height: 44px; font-size: 15px; }
+    .m-mon { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+    .m-mon span { flex: 1; font-weight: 700; }
     .n-rot { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
     .x-bar2 { display: grid; grid-template-columns: 1fr 160px; gap: 10px; margin-bottom: 12px; }
     .x-num { font-size: 22px; }
@@ -321,6 +340,9 @@
     <button class="tab" data-view="vNotas">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
       <span class="lbl">Notas bimestrais</span></button>
+    <button class="tab" data-view="vMensagens">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>
+      <span class="lbl">Mensagens <span class="tab-n" id="mTabN"></span></span></button>
     <button class="tab" data-view="vKcoin">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="12" cy="12" r="9"/><path d="M10 8v8M10 12l4-4M10 12l4 4" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <span class="lbl">KCOIN</span></button>
@@ -620,6 +642,37 @@
       </div>
     </div>
 
+    <!-- ========== MENSAGENS ========== -->
+    <div class="view" id="vMensagens">
+      <div class="panel main">
+        <h2>Mensagens</h2>
+        <p class="lead">Dúvidas e recados que os alunos mandam pelo site. Você também vê as conversas com os monitores.</p>
+        <div class="v-aviso" id="mAviso">Ligue a planilha na aba Desempenho para receber as mensagens neste aparelho.</div>
+        <div class="m-sub">
+          <button class="on" data-m="mPara">Para você <span class="tab-n" id="mParaN"></span></button>
+          <button data-m="mTodas">Todas as conversas</button>
+          <button data-m="mMon">Monitores</button>
+          <span style="flex:1"></span>
+          <button id="mAtualizar">Atualizar</button>
+        </div>
+        <div id="mPara"></div>
+        <div id="mTodas" style="display:none">
+          <div style="max-width:320px;margin-bottom:12px"><label for="mTurma">Turma de quem mandou</label><select id="mTurma"></select></div>
+          <div id="mTodasLista"></div>
+        </div>
+        <div id="mMon" style="display:none">
+          <div class="v-aviso" id="mMonAviso">O GitHub não está conectado neste aparelho. Conecte na aba Atividades para mudar a lista de monitores no site.</div>
+          <p class="hint" style="margin-bottom:10px">Os monitores ganham a aba Notificações no portal deles e aparecem, com o avatar, para os colegas escolherem.</p>
+          <div id="mMonLista"></div>
+          <div class="v-bar" style="grid-template-columns:1fr 1fr auto;margin-top:14px;align-items:end">
+            <div><label for="mMonTurma">Turma</label><select id="mMonTurma"></select></div>
+            <div><label for="mMonAluno">Aluno</label><select id="mMonAluno"></select></div>
+            <button class="btn small" id="mMonAdd">Adicionar monitor</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- ========== KCOIN ========== -->
     <div class="view" id="vKcoin">
       <div class="panel main">
@@ -750,6 +803,7 @@
 <script>document.write('<script src="vistos.js?v=' + Date.now() + '"><\/script>');</script>
 <script>document.write('<script src="extras.js?v=' + Date.now() + '"><\/script>');</script>
 <script>document.write('<script src="notas.js?v=' + Date.now() + '"><\/script>');</script>
+<script>document.write('<script src="monitores.js?v=' + Date.now() + '"><\/script>');</script>
 <script>
   /* ============================================================
      CONFIGURAÇÃO
@@ -1669,6 +1723,112 @@
     window.print();
   });
 
+  /* ---------------- Mensagens ---------------- */
+  let monitores = (window.MONITORES || []).slice();
+  let mMsgs = [], timerMon = null;
+  const mUrl = () => plan.url || window.SEDM_SERVIDOR;
+  const mEsc = t => String(t).replace(/[<>&"]/g, c => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" }[c]));
+  const mAluno = id => (typeof ALUNOS_BASE !== "undefined" ? ALUNOS_BASE : []).find(a => a.id === id);
+  const mNome = id => id === "prof" ? "Você (professor)" : nomesCompletos[id] || (mAluno(id) ? mAluno(id).n : "Aluno " + id.slice(0, 4));
+  const mTurma = id => mAluno(id) ? mAluno(id).t.split(" - ")[0] : "";
+  const mQuando = iso => { const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) + " " + d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }); };
+  const mNaoLida = m => m.para.includes("prof") && !m.lida_por.includes("prof");
+  async function mChamar(corpo) {
+    const r = await fetch(mUrl(), { method: "POST", body: JSON.stringify(Object.assign({ chave: plan.chave }, corpo)) });
+    return r.json();
+  }
+  function mConversas(filtro) {
+    return mMsgs.filter(m => !m.resposta_a && filtro(m)).map(r => ({ raiz: r, resp: mMsgs.filter(m => m.resposta_a === r.id).sort((a, b) => a.quando.localeCompare(b.quando)) }))
+      .sort((a, b) => { const u = c => (c.resp.length ? c.resp[c.resp.length - 1] : c.raiz).quando; return u(b).localeCompare(u(a)); });
+  }
+  function mBalao(m, raiz) {
+    const ini = m.de === "prof" ? "P" : mNome(m.de).charAt(0);
+    const para = !m.resposta_a ? " → " + m.para.map(p => p === "prof" ? "professor" : mNome(p) + (monitores.includes(p) ? " (monitor)" : "")).join(", ") : "";
+    return '<div class="m-bal' + (m.de === "prof" ? " prof" : "") + '"><div class="ini' + (m.de === "prof" ? " prof" : "") + '">' + mEsc(ini) + '</div><div class="corpo"><div class="quem">' +
+      mEsc(mNome(m.de)) + (mTurma(m.de) ? " · " + mEsc(mTurma(m.de)) : "") + mEsc(para) + " · " + mQuando(m.quando) + (mNaoLida(m) ? '<span class="nova">nova</span>' : "") +
+      '</div><p>' + mEsc(m.texto) + '</p></div></div>';
+  }
+  function mRenderLista(alvo, cvs, responder, vazio) {
+    const box = $(alvo);
+    if (!cvs.length) { box.innerHTML = '<p class="empty" style="padding:16px;text-align:center">' + vazio + '</p>'; return; }
+    box.innerHTML = "";
+    cvs.forEach(cv => {
+      const d = document.createElement("div");
+      d.className = "m-conv" + ([cv.raiz].concat(cv.resp).some(mNaoLida) ? " nova" : "");
+      d.innerHTML = [cv.raiz].concat(cv.resp).map(m => mBalao(m, cv.raiz)).join("") +
+        (responder ? '<div class="m-resp"><textarea maxlength="600" placeholder="Responder para ' + mEsc(mNome(cv.raiz.de).split(" ")[0]) + '..."></textarea><button class="btn small">Enviar</button></div>' : "");
+      if (responder) {
+        const ta = d.querySelector("textarea"), b = d.querySelector("button");
+        b.addEventListener("click", async () => {
+          const t = ta.value.trim(); if (!t) return; b.disabled = true;
+          try { const r = await mChamar({ acao: "enviar", para: [cv.raiz.de], texto: t, resposta_a: cv.raiz.id }); if (r.ok) { toast("Resposta enviada."); await mCarregar(); } else toast("Não deu para enviar (" + (r.erro || "erro") + ")."); }
+          catch (e) { toast("Sem conexão com a planilha."); }
+          b.disabled = false;
+        });
+      }
+      box.appendChild(d);
+    });
+  }
+  let mSubAtual = "mPara";
+  function renderMensagens() {
+    $("mAviso").classList.toggle("show", !mUrl());
+    const para = mConversas(m => m.para.includes("prof"));
+    mRenderLista("mPara", para, true, "Nenhuma mensagem para você.");
+    const ts = turmas(), sel = $("mTurma"), v = sel.value;
+    sel.innerHTML = '<option value="">Todas as turmas</option>' + ts.map(t => '<option>' + t + '</option>').join(""); sel.value = ts.includes(v) ? v : "";
+    mRenderLista("mTodasLista", mConversas(m => !sel.value || (mAluno(m.de) && mAluno(m.de).t === sel.value)), false, "Nenhuma conversa ainda.");
+    const n = para.reduce((t, cv) => t + [cv.raiz].concat(cv.resp).filter(mNaoLida).length, 0);
+    $("mTabN").textContent = n || ""; $("mParaN").textContent = n || "";
+    renderMonitores();
+  }
+  function mMarcarLidas() {
+    const ids = mMsgs.filter(mNaoLida).map(m => m.id);
+    if (!ids.length || !$("vMensagens").classList.contains("active") || mSubAtual !== "mPara") return;
+    mChamar({ acao: "lida", ids }).catch(() => {});
+    setTimeout(() => { mMsgs.forEach(m => { if (ids.includes(m.id)) m.lida_por.push("prof"); }); renderMensagens(); }, 5000);
+  }
+  async function mCarregar() {
+    if (!mUrl()) { renderMensagens(); return; }
+    try { const r = await mChamar({ acao: "caixa" }); if (r.ok) { mMsgs = r.mensagens || []; renderMensagens(); mMarcarLidas(); } } catch (e) {}
+  }
+  document.querySelectorAll(".m-sub button[data-m]").forEach(b => b.addEventListener("click", () => {
+    mSubAtual = b.dataset.m;
+    document.querySelectorAll(".m-sub button[data-m]").forEach(x => { x.classList.toggle("on", x === b); $(x.dataset.m).style.display = x === b ? "" : "none"; });
+    mMarcarLidas();
+  }));
+  $("mAtualizar").addEventListener("click", () => mCarregar().then(() => toast("Mensagens atualizadas.")));
+  $("mTurma").addEventListener("change", renderMensagens);
+  document.querySelector('.tab[data-view="vMensagens"]').addEventListener("click", () => setTimeout(mMarcarLidas, 100));
+  setInterval(() => { if (!document.hidden && ler(PROF_KEY, null)) mCarregar(); }, 90000);
+  // ---- Lista de monitores ----
+  function renderMonitores() {
+    $("mMonAviso").classList.toggle("show", !ghToken);
+    $("mMonLista").innerHTML = monitores.length ? "" : '<p class="empty">Nenhum monitor.</p>';
+    monitores.forEach(id => {
+      const d = document.createElement("div"); d.className = "m-mon";
+      d.innerHTML = '<span>' + mEsc(mNome(id)) + ' <small style="color:var(--ink-soft)">' + mEsc(mAluno(id) ? mAluno(id).t : "") + '</small></span><button class="btn sec small">Tirar</button>';
+      d.querySelector("button").addEventListener("click", () => { monitores = monitores.filter(x => x !== id); salvarMonitores(); });
+      $("mMonLista").appendChild(d);
+    });
+    const ts = turmas(), st = $("mMonTurma"), v = st.value;
+    if (st.options.length !== ts.length + 1) { st.innerHTML = '<option value="">Escolha...</option>' + ts.map(t => '<option>' + t + '</option>').join(""); }
+    st.value = ts.includes(v) ? v : "";
+    const sa = $("mMonAluno"), va = sa.value;
+    sa.innerHTML = alunosDaTurma(st.value).filter(a => !monitores.includes(a.id)).map(a => '<option value="' + a.id + '">' + mEsc(a.nome) + '</option>').join("");
+    if (va) sa.value = va;
+  }
+  $("mMonTurma").addEventListener("change", renderMonitores);
+  $("mMonAdd").addEventListener("click", () => { const id = $("mMonAluno").value; if (!id || monitores.includes(id)) return; monitores.push(id); salvarMonitores(); });
+  function salvarMonitores() {
+    renderMensagens();
+    if (!ghToken) { toast("Conecte o GitHub na aba Atividades para salvar a lista no site."); return; }
+    clearTimeout(timerMon);
+    timerMon = setTimeout(() => {
+      const texto = "/* Share English DM: monitores da disciplina (códigos dos alunos). Atualizado pela área do professor (aba Mensagens). */\nwindow.MONITORES = " + JSON.stringify(monitores) + ";\n";
+      publicar("Lista de monitores salva.", () => salvarNoGitHub("monitores.js", texto, "Monitores"));
+    }, 1200);
+  }
+
   /* ---------------- KCOIN ---------------- */
   let kZerados = Object.assign({}, window.KCOIN_ZERADOS || {});
   let kTrocas = (window.KCOIN_TROCAS || []).slice();
@@ -1843,7 +2003,7 @@
   $("dTurma").addEventListener("change", renderDesempenho);
 
   /* ---------------- Início ---------------- */
-  function iniciarPainel() { renderAlunos(); renderSelects(); renderDesempenho(); renderAtividades(); salvarRascunho(); mostrarConexao(); renderKcoin(); renderVistos(); renderExtras(); renderNotas(); mostrarPlan(); if (plan.url) atualizar(); }
+  function iniciarPainel() { renderAlunos(); renderSelects(); renderDesempenho(); renderAtividades(); salvarRascunho(); mostrarConexao(); renderKcoin(); renderVistos(); renderExtras(); renderNotas(); mCarregar(); mostrarPlan(); if (plan.url) atualizar(); }
   if (ler(PROF_KEY, null)) entrarPainel();
 </script>
 </body>
