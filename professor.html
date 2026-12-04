@@ -504,6 +504,11 @@
       <div class="panel main">
         <h2>Vistos no caderno</h2>
         <p class="lead">Escolha a turma e toque em <b>+ Visto</b> para cada aluno. Salva sozinho no site, e o aluno vê a quantidade no portal dele.</p>
+        <div class="v-aviso show" id="vNomesAviso" style="background:#e6ebf7;color:var(--uk-blue)">
+          Alguns alunos aparecem só com o primeiro nome e a inicial (há cinco "Maria S." na 1ª B, por exemplo). Para ver os nomes completos,
+          carregue aqui o arquivo <b>nomes-alunos-PRIVADO.csv</b>. A lista fica guardada só neste aparelho e não vai para o site.
+          <input id="vNomesArq" type="file" accept=".csv,text/csv" style="margin-top:8px;background:#fff">
+        </div>
         <div class="v-aviso" id="vAviso">O GitHub não está conectado neste aparelho, então os vistos ficam só aqui. Conecte na aba Atividades para eles irem para o site.</div>
         <div class="v-bar">
           <div><label for="vAno">Ano</label><input id="vAno" type="number" min="2024" max="2100"></div>
@@ -658,7 +663,6 @@
 <script>document.write('<script src="kcoin.js?v=' + Date.now() + '"><\/script>');</script>
 <script>document.write('<script src="servidor.js?v=' + Date.now() + '"><\/script>');</script>
 <script>document.write('<script src="vistos.js?v=' + Date.now() + '"><\/script>');</script>
-<script>document.write('<script src="nomes.js?v=' + Date.now() + '"><\/script>');</script>
 <script>
   /* ============================================================
      CONFIGURAÇÃO
@@ -745,7 +749,7 @@
     }
     else { $("loginErr").textContent = "Usuário ou senha incorretos."; $("loginErr").classList.add("show"); $("pPass").value = ""; }
   });
-  $("btnSair").addEventListener("click", () => { apagar(PROF_KEY); apagar(NOMES_KEY); location.reload(); });
+  $("btnSair").addEventListener("click", () => { apagar(PROF_KEY); location.reload(); });
 
   /* ---------------- Abas ---------------- */
   document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () => {
@@ -1217,6 +1221,33 @@
   });
   $("btnDescartar").addEventListener("click", () => {
     semanas = JSON.parse(PUBLICADO); novosArquivos = []; conteudosNovos = {}; salvarRascunho(); renderAtividades();
+  });
+
+  /* ---------------- Nomes completos (arquivo privado, só neste aparelho) ---------------- */
+  if (Object.keys(nomesCompletos).length) $("vNomesAviso").classList.remove("show");
+  function normalizarLoginP(t) {
+    return t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z0-9 ]/g, " ")
+      .split(/\s+/).filter(w => w && !["DE","DA","DO","DAS","DOS","E"].includes(w)).join(" ");
+  }
+  $("vNomesArq").addEventListener("change", e => {
+    const f = e.target.files[0]; if (!f) return;
+    const r = new FileReader();
+    r.onload = () => {
+      const mapa = {};
+      r.result.replace(/^\uFEFF/, "").split(/\r?\n/).forEach(l => {
+        const cols = l.split(/[;,]/).map(c => c.replace(/^"|"$/g, "").trim());
+        const nome = cols[1] || cols[0]; if (!nome || /^nome/i.test(nome) || /^turma/i.test(nome)) return;
+        const ultimo = nome.split(/\s+/).pop();
+        const id = sha256(normalizarLoginP(nome) + ":" + normalizarLoginP(ultimo)).slice(0, 12);
+        mapa[id] = nome;
+      });
+      const achados = (typeof ALUNOS_BASE !== "undefined" ? ALUNOS_BASE : []).filter(a => mapa[a.id]).length;
+      if (!achados) { toast("Não reconheci nenhum aluno nesse arquivo. Use o nomes-alunos-PRIVADO.csv."); return; }
+      gravar(NOMES_KEY, mapa);
+      toast(achados + " nomes completos carregados.");
+      setTimeout(() => location.reload(), 900);
+    };
+    r.readAsText(f, "UTF-8");
   });
 
   /* ---------------- Vistos no caderno ---------------- */
