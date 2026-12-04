@@ -192,6 +192,14 @@
     .v-menos:disabled { opacity: .35; cursor: default; }
     .v-mais { height: 44px; border-radius: 10px; border: 2px solid var(--uk-blue); background: var(--ok); color: #fff; font-weight: 800; font-size: 15px; cursor: pointer; box-shadow: 2px 2px 0 var(--uk-blue); }
     .v-mais:active { transform: translate(1px, 1px); box-shadow: none; }
+    .n-grid { width: 100%; border-collapse: collapse; }
+    .n-grid th { text-align: center; }
+    .n-grid th:first-child, .n-grid td:first-child { text-align: left; }
+    .n-grid td { padding: 6px 8px; border-top: 1px solid var(--line); }
+    .n-grid input { width: 84px; text-align: center; font-size: 17px; font-weight: 700; padding: 8px 6px; }
+    .n-grid input.salvo { border-color: var(--ok); }
+    .n-grid input.erro { border-color: var(--uk-red); }
+    .n-rot { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
     .x-bar2 { display: grid; grid-template-columns: 1fr 160px; gap: 10px; margin-bottom: 12px; }
     .x-num { font-size: 22px; }
     @media (max-width: 760px) {
@@ -310,6 +318,9 @@
     <button class="tab" data-view="vExtras">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8-4.3-4.1 5.9-.9z"/></svg>
       <span class="lbl">Pontos extras</span></button>
+    <button class="tab" data-view="vNotas">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
+      <span class="lbl">Notas bimestrais</span></button>
     <button class="tab" data-view="vKcoin">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="12" cy="12" r="9"/><path d="M10 8v8M10 12l4-4M10 12l4 4" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <span class="lbl">KCOIN</span></button>
@@ -578,6 +589,37 @@
       </div>
     </div>
 
+    <!-- ========== NOTAS BIMESTRAIS ========== -->
+    <div class="view" id="vNotas">
+      <div class="panel main">
+        <h2>Notas bimestrais</h2>
+        <p class="lead">Três notas por bimestre. Digite e pronto: salva sozinho no site, e o aluno vê na aba Notas do portal dele. Cada nota vai protegida: só abre com o login do próprio aluno.</p>
+        <div class="v-aviso" id="nAvisoGh">O GitHub não está conectado neste aparelho, então as notas ficam só aqui. Conecte na aba Atividades para elas irem para o site.</div>
+        <div class="v-aviso" id="nAvisoNomes">Para lançar notas, carregue antes o arquivo <b>nomes-alunos-PRIVADO.csv</b> na aba Vistos. As notas são protegidas com o nome completo de cada aluno.</div>
+        <div class="v-bar" style="grid-template-columns:110px 150px 1fr">
+          <div><label for="nAno">Ano</label><input id="nAno" type="number" min="2024" max="2100"></div>
+          <div><label for="nBim">Bimestre</label><select id="nBim"><option value="1">1º bimestre</option><option value="2">2º bimestre</option><option value="3">3º bimestre</option><option value="4">4º bimestre</option></select></div>
+          <div><label for="nTurma">Turma</label><select id="nTurma"></select></div>
+        </div>
+        <label>Nome de cada nota neste bimestre</label>
+        <div class="n-rot">
+          <input id="nRot1" maxlength="24" placeholder="Nota 1">
+          <input id="nRot2" maxlength="24" placeholder="Nota 2">
+          <input id="nRot3" maxlength="24" placeholder="Nota 3">
+        </div>
+        <div class="row-btns" style="margin-bottom:8px">
+          <span class="count" id="nResumo"></span><span style="flex:1"></span>
+          <button class="btn sec small" id="nCsv">Baixar planilha (.csv)</button>
+          <button class="btn sec small" id="nImprimir">Imprimir</button>
+        </div>
+        <div class="table-wrap"><table class="n-grid">
+          <thead><tr><th>Aluno</th><th id="nTh1">Nota 1</th><th id="nTh2">Nota 2</th><th id="nTh3">Nota 3</th></tr></thead>
+          <tbody id="nLista"></tbody>
+        </table></div>
+        <p class="hint" style="margin-top:8px">Use números de 0 a 10 (vírgula ou ponto). Deixe em branco a nota que ainda não existe.</p>
+      </div>
+    </div>
+
     <!-- ========== KCOIN ========== -->
     <div class="view" id="vKcoin">
       <div class="panel main">
@@ -707,6 +749,7 @@
 <script>document.write('<script src="servidor.js?v=' + Date.now() + '"><\/script>');</script>
 <script>document.write('<script src="vistos.js?v=' + Date.now() + '"><\/script>');</script>
 <script>document.write('<script src="extras.js?v=' + Date.now() + '"><\/script>');</script>
+<script>document.write('<script src="notas.js?v=' + Date.now() + '"><\/script>');</script>
 <script>
   /* ============================================================
      CONFIGURAÇÃO
@@ -1505,6 +1548,127 @@
     window.print();
   });
 
+  /* ---------------- Notas bimestrais ---------------- */
+  // NOTAS[ "ANO-BIM" ][ id ] = { iv, c }  ->  c = [n1, n2, n3] cifrado com a chave do aluno
+  const NOTAS_RASC = "sedm_notas_rascunho";
+  let notasC = ler(NOTAS_RASC, null) || { notas: JSON.parse(JSON.stringify(window.NOTAS || {})), rotulos: JSON.parse(JSON.stringify(window.NOTAS_ROTULOS || {})) };
+  let timerNotas = null;
+  const hexBytes = h => Uint8Array.from(h.match(/../g).map(x => parseInt(x, 16)));
+  const bytesB64 = b => btoa(String.fromCharCode.apply(null, b));
+  const chavesCache = {};
+  function nomeCompletoDe(a) { return a.base ? nomesCompletos[a.id] : a.usuario; }
+  async function chaveDoAluno(a) {
+    const nome = nomeCompletoDe(a); if (!nome || !crypto.subtle) return null;
+    if (chavesCache[a.id]) return chavesCache[a.id];
+    const hex = sha256("sedm-notas|" + normalizarLoginP(nome) + ":" + normalizarLoginP(nome.trim().split(/\s+/).pop()));
+    return chavesCache[a.id] = await crypto.subtle.importKey("raw", hexBytes(hex), "AES-GCM", false, ["encrypt", "decrypt"]);
+  }
+  async function lerNotas(a, k) {
+    const reg = (notasC.notas[k] || {})[a.id]; if (!reg) return [null, null, null];
+    const chave = await chaveDoAluno(a); if (!chave) return null;
+    try { const claro = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64bytes(reg.iv) }, chave, b64bytes(reg.c)); return JSON.parse(new TextDecoder().decode(claro)); }
+    catch (e) { return null; }
+  }
+  async function gravarNotas(a, k, valores) {
+    const chave = await chaveDoAluno(a); if (!chave) return false;
+    notasC.notas[k] = notasC.notas[k] || {};
+    if (valores.every(v => v === null)) { delete notasC.notas[k][a.id]; }
+    else {
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const c = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, chave, new TextEncoder().encode(JSON.stringify(valores))));
+      notasC.notas[k][a.id] = { iv: bytesB64(iv), c: bytesB64(c) };
+    }
+    return true;
+  }
+  function salvarNotasSite() {
+    gravar(NOTAS_RASC, notasC);
+    $("nAvisoGh").classList.toggle("show", !ghToken);
+    if (!ghToken) return;
+    clearTimeout(timerNotas);
+    statusGh("busy", "Salvando no site...");
+    timerNotas = setTimeout(() => {
+      const texto = "/* Share English DM: notas bimestrais.\n   NOTAS: { \"ANO-BIMESTRE\": { \"id_do_aluno\": { \"iv\": ..., \"c\": ... } } }. Cada nota fica cifrada (AES-GCM) com uma chave\n   que só sai do login do próprio aluno (nome completo + sobrenome). NOTAS_ROTULOS: nomes das 3 notas de cada bimestre. */\n" +
+        "window.NOTAS = " + JSON.stringify(notasC.notas) + ";\nwindow.NOTAS_ROTULOS = " + JSON.stringify(notasC.rotulos) + ";\n";
+      publicar("Notas salvas.", () => salvarNoGitHub("notas.js", texto, "Notas bimestrais")).then(ok => { if (ok) apagar(NOTAS_RASC); });
+    }, 1500);
+  }
+  (function () {
+    const salvo = ler("sedm_notas_pref", {});
+    const m = new Date().getMonth() + 1;
+    $("nAno").value = salvo.ano || new Date().getFullYear();
+    $("nBim").value = salvo.bim || (m <= 4 ? "1" : m <= 7 ? "2" : m <= 9 ? "3" : "4");
+  })();
+  const nChave = () => $("nAno").value + "-" + $("nBim").value;
+  const rotulos = () => (notasC.rotulos[nChave()] || ["", "", ""]).map((r, i) => r || "Nota " + (i + 1));
+  const lerNum = t => { t = String(t).trim().replace(",", "."); if (t === "") return null; const v = Number(t); return isFinite(v) && v >= 0 && v <= 10 ? Math.round(v * 100) / 100 : NaN; };
+  const fmtNota = v => v === null || v === undefined ? "" : String(v).replace(".", ",");
+  let renderNotasId = 0;
+  async function renderNotas() {
+    const meu = ++renderNotasId;
+    const ts = turmas(), sel = $("nTurma"), v = sel.value;
+    sel.innerHTML = '<option value="">Escolha a turma...</option>' + ts.map(t => '<option>' + t + '</option>').join("");
+    if (ts.includes(v)) sel.value = v;
+    gravar("sedm_notas_pref", { ano: $("nAno").value, bim: $("nBim").value });
+    $("nAvisoGh").classList.toggle("show", !ghToken);
+    const rs = (notasC.rotulos[nChave()] || ["", "", ""]);
+    [1, 2, 3].forEach(i => { if (document.activeElement !== $("nRot" + i)) $("nRot" + i).value = rs[i - 1] || ""; $("nTh" + i).textContent = rotulos()[i - 1]; });
+    const lista = alunosDaTurma(sel.value);
+    const semNome = lista.filter(a => !nomeCompletoDe(a)).length;
+    $("nAvisoNomes").classList.toggle("show", semNome > 0);
+    const k = nChave();
+    const valores = await Promise.all(lista.map(a => lerNotas(a, k)));
+    if (meu !== renderNotasId) return;
+    const resumo = () => { const n = valores.filter(vs => vs && vs.some(x => x !== null)).length; $("nResumo").textContent = sel.value ? lista.length + " alunos · " + n + " com nota neste bimestre" : ""; };
+    resumo();
+    $("nLista").innerHTML = lista.length ? "" : '<tr><td colspan="4" class="empty">Escolha a turma.</td></tr>';
+    lista.forEach((a, idx) => {
+      const vs = valores[idx], bloqueado = !nomeCompletoDe(a) || vs === null;
+      const tr = document.createElement("tr");
+      tr.innerHTML = '<td>' + a.nome + (vs === null && nomeCompletoDe(a) ? ' <span class="tag-none">não abriu</span>' : '') + '</td>' +
+        [0, 1, 2].map(i => '<td style="text-align:center"><input inputmode="decimal" data-i="' + i + '" value="' + (vs ? fmtNota(vs[i]) : "") + '"' + (bloqueado ? " disabled" : "") + '></td>').join("");
+      const ins = [...tr.querySelectorAll("input")];
+      let t = null;
+      ins.forEach(inp => inp.addEventListener("input", () => {
+        clearTimeout(t);
+        const nums = ins.map(x => lerNum(x.value));
+        ins.forEach((x, i) => { x.classList.toggle("erro", Number.isNaN(nums[i])); x.classList.remove("salvo"); });
+        if (nums.some(n => Number.isNaN(n))) return;
+        t = setTimeout(async () => {
+          if (await gravarNotas(a, k, nums)) { valores[idx] = nums; resumo(); ins.forEach(x => x.classList.add("salvo")); salvarNotasSite(); }
+        }, 600);
+      }));
+      $("nLista").appendChild(tr);
+    });
+  }
+  ["nTurma", "nAno", "nBim"].forEach(id => $(id).addEventListener("change", renderNotas));
+  [1, 2, 3].forEach(i => $("nRot" + i).addEventListener("input", () => {
+    notasC.rotulos[nChave()] = [1, 2, 3].map(j => $("nRot" + j).value.trim());
+    [1, 2, 3].forEach(j => $("nTh" + j).textContent = rotulos()[j - 1]);
+    salvarNotasSite();
+  }));
+  async function tabelaNotas() {
+    const lista = alunosDaTurma($("nTurma").value), k = nChave();
+    const vs = await Promise.all(lista.map(a => lerNotas(a, k)));
+    return lista.map((a, i) => [a.nome].concat((vs[i] || [null, null, null]).map(fmtNota)));
+  }
+  $("nCsv").addEventListener("click", async () => {
+    if (!$("nTurma").value) return;
+    const linhas = await tabelaNotas();
+    const csv = "\uFEFFaluno;" + rotulos().join(";") + "\n" + linhas.map(l => l.join(";")).join("\n");
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    link.download = "notas-" + $("nTurma").value.replace(/[^\w]+/g, "-") + "-" + nChave() + "bim.csv"; link.click();
+  });
+  $("nImprimir").addEventListener("click", async () => {
+    if (!$("nTurma").value) return;
+    const linhas = await tabelaNotas();
+    $("printArea").innerHTML = '<h2 style="font-family:sans-serif;color:#012169">Notas · ' + $("nTurma").value + ' · ' + $("nBim").value + 'º bimestre de ' + $("nAno").value + '</h2>' +
+      '<table style="width:100%;border-collapse:collapse;font-family:sans-serif;font-size:13px"><tr><th style="text-align:left;border-bottom:2px solid #012169;padding:4px">Aluno</th>' +
+      rotulos().map(r => '<th style="border-bottom:2px solid #012169">' + r + '</th>').join("") + '</tr>' +
+      linhas.map(l => '<tr>' + l.map((c, i) => '<td style="border-bottom:1px solid #ccc;padding:4px;' + (i ? "text-align:center" : "") + '">' + c + '</td>').join("") + '</tr>').join("") + '</table>';
+    window.print();
+  });
+
   /* ---------------- KCOIN ---------------- */
   let kZerados = Object.assign({}, window.KCOIN_ZERADOS || {});
   let kTrocas = (window.KCOIN_TROCAS || []).slice();
@@ -1679,7 +1843,7 @@
   $("dTurma").addEventListener("change", renderDesempenho);
 
   /* ---------------- Início ---------------- */
-  function iniciarPainel() { renderAlunos(); renderSelects(); renderDesempenho(); renderAtividades(); salvarRascunho(); mostrarConexao(); renderKcoin(); renderVistos(); renderExtras(); mostrarPlan(); if (plan.url) atualizar(); }
+  function iniciarPainel() { renderAlunos(); renderSelects(); renderDesempenho(); renderAtividades(); salvarRascunho(); mostrarConexao(); renderKcoin(); renderVistos(); renderExtras(); renderNotas(); mostrarPlan(); if (plan.url) atualizar(); }
   if (ler(PROF_KEY, null)) entrarPainel();
 </script>
 </body>

@@ -231,6 +231,11 @@
     .bim .dins b { color: var(--ok); white-space: nowrap; }
     .bim .n.pts { color: #b8860b; }
     .bim .n.pts.zero { color: #b8bfd3; }
+    .bim .notas3 { margin-top: 6px; text-align: left; font-size: 13px; }
+    .bim .notas3 div { border-top: 1px dashed var(--line); padding: 6px 0; display: flex; justify-content: space-between; gap: 6px; color: var(--ink-soft); font-weight: 700; }
+    .bim .notas3 b { font-family: "Bricolage Grotesque", sans-serif; font-size: 20px; color: var(--uk-blue); }
+    .bim .notas3 b.vazia { color: #b8bfd3; font-size: 16px; }
+    .notas-aviso { background: var(--white); border: 2px dashed var(--line); border-radius: 14px; padding: 16px; font-weight: 700; color: var(--ink-soft); margin-bottom: 12px; display: none; }
     .vistos-total { margin-top: 16px; background: var(--uk-blue); color: #fff; border-radius: 14px; padding: 14px 18px; font-weight: 800; font-size: 17px; display: flex; justify-content: space-between; }
     .vistos-dica { color: var(--ink-soft); font-size: 14px; margin-top: 10px; }
     @media (max-width: 680px) { .bim-grid { grid-template-columns: 1fr 1fr; } .aba { font-size: 13px; padding: 9px 4px; gap: 5px; flex-direction: column; } .aba svg { width: 18px; height: 18px; } }
@@ -420,7 +425,20 @@
       <button class="aba" data-sec="secExtras" role="tab">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8-4.3-4.1 5.9-.9z"/></svg>
         Pontos extras <span class="aba-n" id="abaExtrasN"></span></button>
+      <button class="aba" data-sec="secNotas" role="tab">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
+        Notas</button>
     </nav>
+
+    <section id="secNotas" style="display:none">
+      <div class="vistos-head">
+        <h2>Notas bimestrais</h2>
+        <p id="notasAno"></p>
+      </div>
+      <div class="notas-aviso" id="notasAviso">Para ver suas notas, toque em Sair e entre de novo com seu nome e sobrenome.</div>
+      <div class="bim-grid" id="notasGrid"></div>
+      <p class="vistos-dica">As notas aparecem aqui assim que o professor lança no sistema. Só você consegue abrir as suas.</p>
+    </section>
 
     <section id="secExtras" style="display:none">
       <div class="vistos-head">
@@ -509,6 +527,7 @@
   <script>document.write('<script src="kcoin.js?v=' + Date.now() + '"><\/script>');</script>
   <script>document.write('<script src="vistos.js?v=' + Date.now() + '"><\/script>');</script>
   <script>document.write('<script src="extras.js?v=' + Date.now() + '"><\/script>');</script>
+  <script>document.write('<script src="notas.js?v=' + Date.now() + '"><\/script>');</script>
   <script>document.write('<script src="servidor.js?v=' + Date.now() + '"><\/script>');</script>
   <script>
     /* ============================================================
@@ -738,9 +757,41 @@
       document.getElementById("abaExtrasN").textContent = total ? fmt(total) : "";
     })();
 
+    // ---- Notas bimestrais (cada aluno só abre as próprias, com a chave do login) ----
+    (async function () {
+      const todas = window.NOTAS || {}, rots = window.NOTAS_ROTULOS || {};
+      const minhas = Object.keys(todas).filter(k => (todas[k] || {})[aluno.usuario]);
+      const anos = minhas.concat(Object.keys(rots)).map(k => k.split("-")[0]);
+      const ano = anos.length ? anos.sort().pop() : String(new Date().getFullYear());
+      document.getElementById("notasAno").textContent = "Ano letivo " + ano;
+      const valores = {};
+      if (minhas.length && !aluno.k) document.getElementById("notasAviso").style.display = "block";
+      if (aluno.k && crypto.subtle) {
+        try {
+          const bytes = Uint8Array.from(aluno.k.match(/../g).map(x => parseInt(x, 16)));
+          const b64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
+          const chave = await crypto.subtle.importKey("raw", bytes, "AES-GCM", false, ["decrypt"]);
+          for (const k of minhas) {
+            const reg = todas[k][aluno.usuario];
+            try { valores[k] = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64(reg.iv) }, chave, b64(reg.c)))); } catch (e) {}
+          }
+        } catch (e) {}
+        if (minhas.length && !Object.keys(valores).length) document.getElementById("notasAviso").style.display = "block";
+      }
+      const fmt = v => (v === null || v === undefined) ? "-" : Number(v).toLocaleString("pt-BR", { maximumFractionDigits: 2 });
+      const esc = t => String(t).replace(/[<>&"]/g, c => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" }[c]));
+      const atualBim = Object.keys(valores).filter(k => k.startsWith(ano + "-")).map(k => k.split("-")[1]).sort().pop();
+      document.getElementById("notasGrid").innerHTML = ["1", "2", "3", "4"].map(b => {
+        const k = ano + "-" + b, vs = valores[k] || [null, null, null], nomes = rots[k] || [];
+        return '<div class="bim' + (b === atualBim ? " atual" : "") + '"><div class="nome">' + b + 'º bimestre</div><div class="notas3">' +
+          [0, 1, 2].map(i => '<div><span>' + esc(nomes[i] || "Nota " + (i + 1)) + '</span><b' + (vs[i] === null || vs[i] === undefined ? ' class="vazia"' : '') + '>' + fmt(vs[i]) + '</b></div>').join("") +
+          '</div></div>';
+      }).join("");
+    })();
+
     document.querySelectorAll(".aba").forEach(b => b.addEventListener("click", () => {
       document.querySelectorAll(".aba").forEach(x => x.classList.toggle("ativa", x === b));
-      ["secAtividades", "secVistos", "secExtras"].forEach(id => { document.getElementById(id).style.display = b.dataset.sec === id ? "" : "none"; });
+      ["secAtividades", "secVistos", "secExtras", "secNotas"].forEach(id => { document.getElementById(id).style.display = b.dataset.sec === id ? "" : "none"; });
     }));
 
     // ---- Próximo sábado ----
