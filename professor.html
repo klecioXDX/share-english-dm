@@ -192,7 +192,10 @@
     .v-menos:disabled { opacity: .35; cursor: default; }
     .v-mais { height: 44px; border-radius: 10px; border: 2px solid var(--uk-blue); background: var(--ok); color: #fff; font-weight: 800; font-size: 15px; cursor: pointer; box-shadow: 2px 2px 0 var(--uk-blue); }
     .v-mais:active { transform: translate(1px, 1px); box-shadow: none; }
+    .x-bar2 { display: grid; grid-template-columns: 1fr 160px; gap: 10px; margin-bottom: 12px; }
+    .x-num { font-size: 22px; }
     @media (max-width: 760px) {
+      .x-bar2 { grid-template-columns: 1fr 110px; }
       .v-bar { grid-template-columns: 1fr 1fr; }
       .v-row { grid-template-columns: 1fr 48px 40px 92px; gap: 6px; }
       .v-num { font-size: 22px; }
@@ -304,6 +307,9 @@
     <button class="tab" data-view="vVistos">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/><path d="M9 8.5l1.8 1.8L14 7"/></svg>
       <span class="lbl">Vistos</span></button>
+    <button class="tab" data-view="vExtras">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8-4.3-4.1 5.9-.9z"/></svg>
+      <span class="lbl">Pontos extras</span></button>
     <button class="tab" data-view="vKcoin">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="12" cy="12" r="9"/><path d="M10 8v8M10 12l4-4M10 12l4 4" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <span class="lbl">KCOIN</span></button>
@@ -535,6 +541,43 @@
       </div>
     </div>
 
+    <!-- ========== PONTOS EXTRAS ========== -->
+    <div class="view" id="vExtras">
+      <div class="panel main">
+        <h2>Pontos extras das dinâmicas</h2>
+        <p class="lead">Escolha a turma, escreva o nome da dinâmica e quantos pontos ela vale. Depois toque em <b>+ pontos</b> para cada aluno que participou. Salva sozinho no site, e o aluno vê no portal dele.</p>
+        <div class="v-aviso" id="xAviso">O GitHub não está conectado neste aparelho, então os pontos ficam só aqui. Conecte na aba Atividades para eles irem para o site.</div>
+        <div class="v-bar">
+          <div><label for="xAno">Ano</label><input id="xAno" type="number" min="2024" max="2100"></div>
+          <div><label for="xBim">Bimestre</label><select id="xBim"><option value="1">1º bimestre</option><option value="2">2º bimestre</option><option value="3">3º bimestre</option><option value="4">4º bimestre</option></select></div>
+          <div><label for="xTurma">Turma</label><select id="xTurma"></select></div>
+          <div><label for="xData">Data</label><input id="xData" type="date"></div>
+        </div>
+        <div class="x-bar2">
+          <div><label for="xNome">Dinâmica</label><input id="xNome" placeholder="Ex.: Quiz de vocabulário" maxlength="60"></div>
+          <div><label for="xPts">Pontos</label><input id="xPts" type="number" min="0.1" max="10" step="0.1" value="0.5"></div>
+        </div>
+        <div class="row-btns" style="margin-bottom:8px">
+          <span class="count" id="xResumo"></span><span style="flex:1"></span>
+          <button class="btn sec small" id="xTodos">+ pontos para todos</button>
+        </div>
+        <div class="v-lista" id="xLista"></div>
+      </div>
+
+      <div class="panel">
+        <div class="row-btns" style="justify-content:space-between;margin-bottom:10px">
+          <div><h2>Total de pontos extras por bimestre</h2><p class="lead" style="margin:0" id="xTotTitulo"></p></div>
+          <div class="row-btns"><button class="btn sec small" id="xCsv">Baixar planilha (.csv)</button><button class="btn sec small" id="xImprimir">Imprimir</button></div>
+        </div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Aluno</th><th>1º bim.</th><th>2º bim.</th><th>3º bim.</th><th>4º bim.</th><th>Total no ano</th></tr></thead>
+          <tbody id="xTotal"></tbody>
+        </table></div>
+        <h2 style="margin-top:18px">Dinâmicas deste bimestre</h2>
+        <div id="xHist"><p class="hint">Nenhuma dinâmica registrada.</p></div>
+      </div>
+    </div>
+
     <!-- ========== KCOIN ========== -->
     <div class="view" id="vKcoin">
       <div class="panel main">
@@ -663,6 +706,7 @@
 <script>document.write('<script src="kcoin.js?v=' + Date.now() + '"><\/script>');</script>
 <script>document.write('<script src="servidor.js?v=' + Date.now() + '"><\/script>');</script>
 <script>document.write('<script src="vistos.js?v=' + Date.now() + '"><\/script>');</script>
+<script>document.write('<script src="extras.js?v=' + Date.now() + '"><\/script>');</script>
 <script>
   /* ============================================================
      CONFIGURAÇÃO
@@ -1350,6 +1394,117 @@
     window.print();
   });
 
+  /* ---------------- Pontos extras ---------------- */
+  // extras[ "ANO-BIM" ][ id_do_aluno ] = [ { d: "MM-DD", p: pontos, n: "dinâmica" }, ... ]
+  const EXTRAS_RASC = "sedm_extras_rascunho";
+  let pextras = ler(EXTRAS_RASC, null) || JSON.parse(JSON.stringify(window.EXTRAS || {}));
+  let timerExtras = null;
+  const fmtPts = n => (Math.round(n * 100) / 100).toLocaleString("pt-BR", { maximumFractionDigits: 2 });
+  (function () {
+    const salvo = ler("sedm_extras_pref", {});
+    const m = new Date().getMonth() + 1;
+    $("xAno").value = salvo.ano || new Date().getFullYear();
+    $("xBim").value = salvo.bim || (m <= 4 ? "1" : m <= 7 ? "2" : m <= 9 ? "3" : "4");
+    $("xData").value = hojeISO();
+    if (salvo.pts) $("xPts").value = salvo.pts;
+  })();
+  const xChave = bim => $("xAno").value + "-" + (bim || $("xBim").value);
+  const xDia = () => ($("xData").value || hojeISO()).slice(5);
+  const xPts = () => { const v = parseFloat(String($("xPts").value).replace(",", ".")); return v > 0 ? Math.round(v * 100) / 100 : 0; };
+  const xNome = () => $("xNome").value.trim() || "Dinâmica";
+  const xLista = (id, bim) => ((pextras[xChave(bim)] || {})[id] || []);
+  const xSoma = (id, bim) => xLista(id, bim).reduce((t, e) => t + e.p, 0);
+
+  function salvarPontosExtras() {
+    gravar(EXTRAS_RASC, pextras);
+    $("xAviso").classList.toggle("show", !ghToken);
+    if (!ghToken) return;
+    clearTimeout(timerExtras);
+    statusGh("busy", "Salvando no site...");
+    timerExtras = setTimeout(() => {
+      const texto = "/* Share English DM: pontos extras de dinâmicas.\n   { \"ANO-BIMESTRE\": { \"id_do_aluno\": [{ \"d\": \"MM-DD\", \"p\": pontos, \"n\": \"nome da dinâmica\" }, ...] } }. Atualizado pela área do professor (aba Pontos extras). */\n" +
+        "window.EXTRAS = " + JSON.stringify(pextras) + ";\n";
+      publicar("Pontos extras salvos.", () => salvarNoGitHub("extras.js", texto, "Pontos extras")).then(ok => { if (ok) apagar(EXTRAS_RASC); });
+    }, 1500);
+  }
+  function mudarExtra(id, delta) {
+    const k = xChave(); pextras[k] = pextras[k] || {};
+    const arr = pextras[k][id] = pextras[k][id] || [];
+    if (delta > 0) { const p = xPts(); if (!p) { toast("Informe quantos pontos a dinâmica vale."); return; } arr.push({ d: xDia(), p, n: xNome() }); }
+    else {
+      let i = -1;
+      for (let j = arr.length - 1; j >= 0; j--) if (arr[j].d === xDia() && arr[j].n === xNome()) { i = j; break; }
+      arr.splice(i >= 0 ? i : arr.length - 1, 1);
+      if (!arr.length) delete pextras[k][id];
+    }
+    salvarPontosExtras(); renderExtras();
+  }
+  function renderExtras() {
+    const ts = turmas(), sel = $("xTurma"), v = sel.value;
+    sel.innerHTML = '<option value="">Escolha a turma...</option>' + ts.map(t => '<option>' + t + '</option>').join("");
+    if (ts.includes(v)) sel.value = v;
+    gravar("sedm_extras_pref", { ano: $("xAno").value, bim: $("xBim").value, pts: $("xPts").value });
+    $("xAviso").classList.toggle("show", !ghToken);
+    const lista = alunosDaTurma(sel.value), dia = xDia(), nome = xNome(), p = xPts();
+    const nesta = lista.filter(a => xLista(a.id).some(e => e.d === dia && e.n === nome)).length;
+    $("xResumo").textContent = sel.value ? lista.length + " alunos · " + nesta + " com pontos em \"" + nome + "\"" : "";
+    $("xTodos").style.display = lista.length ? "" : "none";
+    $("xTodos").textContent = "+ " + fmtPts(p) + " para todos";
+    $("xLista").innerHTML = lista.length ? "" : '<p class="hint">Escolha a turma para registrar os pontos.</p>';
+    lista.forEach(a => {
+      const ganhou = xLista(a.id).filter(e => e.d === dia && e.n === nome).reduce((t, e) => t + e.p, 0);
+      const row = document.createElement("div");
+      row.className = "v-row" + (ganhou ? " hoje" : "");
+      row.innerHTML = '<div class="v-nome">' + a.nome + (ganhou ? '<small>+' + fmtPts(ganhou) + ' nesta dinâmica</small>' : '') + '</div>' +
+        '<div class="v-num x-num">' + fmtPts(xSoma(a.id)) + '</div>' +
+        '<button class="v-menos" aria-label="Tirar pontos"' + (xLista(a.id).length ? '' : ' disabled') + '>−</button>' +
+        '<button class="v-mais">+ ' + fmtPts(p) + '</button>';
+      row.querySelector(".v-mais").addEventListener("click", () => mudarExtra(a.id, 1));
+      row.querySelector(".v-menos").addEventListener("click", () => mudarExtra(a.id, -1));
+      $("xLista").appendChild(row);
+    });
+    $("xTotTitulo").textContent = sel.value ? sel.value + " · ano " + $("xAno").value : "Escolha a turma.";
+    $("xTotal").innerHTML = lista.length ? lista.map(a => {
+      const ns = ["1", "2", "3", "4"].map(b => xSoma(a.id, b));
+      return '<tr><td>' + a.nome + '</td>' + ns.map(n => '<td>' + fmtPts(n) + '</td>').join("") + '<td><strong>' + fmtPts(ns.reduce((x, y) => x + y, 0)) + '</strong></td></tr>';
+    }).join("") : '<tr><td colspan="6" class="empty">Escolha a turma.</td></tr>';
+    // dinâmicas do bimestre nesta turma
+    const hist = {};
+    lista.forEach(a => xLista(a.id).forEach(e => { const k = e.d + "|" + e.n; hist[k] = hist[k] || { d: e.d, n: e.n, ids: new Set(), pts: 0 }; hist[k].ids.add(a.id); hist[k].pts += e.p; }));
+    const hs = Object.values(hist).map(h => Object.assign(h, { alunos: h.ids.size })).sort((x, y) => y.d.localeCompare(x.d));
+    $("xHist").innerHTML = hs.length ? '<div class="table-wrap"><table><thead><tr><th>Data</th><th>Dinâmica</th><th>Alunos</th><th>Pontos dados</th></tr></thead><tbody>' +
+      hs.map(h => '<tr><td>' + h.d.split("-").reverse().join("/") + '</td><td>' + h.n + '</td><td>' + h.alunos + '</td><td>' + fmtPts(h.pts) + '</td></tr>').join("") + '</tbody></table></div>'
+      : '<p class="hint">Nenhuma dinâmica registrada neste bimestre.</p>';
+  }
+  ["xTurma", "xAno", "xBim", "xData"].forEach(id => $(id).addEventListener("change", renderExtras));
+  ["xNome", "xPts"].forEach(id => $(id).addEventListener("input", renderExtras));
+  $("xTodos").addEventListener("click", () => {
+    const lista = alunosDaTurma($("xTurma").value), p = xPts();
+    if (!lista.length || !p) return;
+    if (!window.confirm("Dar " + fmtPts(p) + " ponto(s) da dinâmica \"" + xNome() + "\" para os " + lista.length + " alunos de " + $("xTurma").value + "?")) return;
+    const k = xChave(); pextras[k] = pextras[k] || {};
+    lista.forEach(a => (pextras[k][a.id] = pextras[k][a.id] || []).push({ d: xDia(), p, n: xNome() }));
+    salvarPontosExtras(); renderExtras();
+  });
+  $("xCsv").addEventListener("click", () => {
+    const lista = alunosDaTurma($("xTurma").value); if (!lista.length) return;
+    const linhas = lista.map(a => { const ns = ["1", "2", "3", "4"].map(b => xSoma(a.id, b)); return [a.nome, ...ns.map(fmtPts), fmtPts(ns.reduce((x, y) => x + y, 0))].join(";"); });
+    const csv = "\uFEFFaluno;1º bimestre;2º bimestre;3º bimestre;4º bimestre;total\n" + linhas.join("\n");
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    link.download = "pontos-extras-" + $("xTurma").value.replace(/[^\w]+/g, "-") + "-" + $("xAno").value + ".csv"; link.click();
+  });
+  $("xImprimir").addEventListener("click", () => {
+    const lista = alunosDaTurma($("xTurma").value); if (!lista.length) return;
+    $("printArea").innerHTML = '<h2 style="font-family:sans-serif;color:#012169">Pontos extras · ' + $("xTurma").value + ' · ' + $("xAno").value + '</h2>' +
+      '<table style="width:100%;border-collapse:collapse;font-family:sans-serif;font-size:13px">' +
+      '<tr><th style="text-align:left;border-bottom:2px solid #012169;padding:4px">Aluno</th><th>1º</th><th>2º</th><th>3º</th><th>4º</th><th>Total</th></tr>' +
+      lista.map(a => { const ns = ["1", "2", "3", "4"].map(b => xSoma(a.id, b));
+        return '<tr><td style="border-bottom:1px solid #ccc;padding:4px">' + a.nome + '</td>' + ns.map(n => '<td style="text-align:center;border-bottom:1px solid #ccc">' + fmtPts(n) + '</td>').join("") +
+          '<td style="text-align:center;border-bottom:1px solid #ccc"><b>' + fmtPts(ns.reduce((x, y) => x + y, 0)) + '</b></td></tr>'; }).join("") + '</table>';
+    window.print();
+  });
+
   /* ---------------- KCOIN ---------------- */
   let kZerados = Object.assign({}, window.KCOIN_ZERADOS || {});
   let kTrocas = (window.KCOIN_TROCAS || []).slice();
@@ -1524,7 +1679,7 @@
   $("dTurma").addEventListener("change", renderDesempenho);
 
   /* ---------------- Início ---------------- */
-  function iniciarPainel() { renderAlunos(); renderSelects(); renderDesempenho(); renderAtividades(); salvarRascunho(); mostrarConexao(); renderKcoin(); renderVistos(); mostrarPlan(); if (plan.url) atualizar(); }
+  function iniciarPainel() { renderAlunos(); renderSelects(); renderDesempenho(); renderAtividades(); salvarRascunho(); mostrarConexao(); renderKcoin(); renderVistos(); renderExtras(); mostrarPlan(); if (plan.url) atualizar(); }
   if (ler(PROF_KEY, null)) entrarPainel();
 </script>
 </body>
