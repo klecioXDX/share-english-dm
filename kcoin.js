@@ -3,7 +3,8 @@
    KCOIN_TROCAS é o histórico das trocas. Este arquivo é atualizado pela área do professor. */
 window.KCOIN_ZERADOS = {
   "60f56732c51b": "2026-12-03T11:10:22.635Z",
-  "752bf0f157d9": "2026-12-03T11:10:47.802Z"
+  "752bf0f157d9": "2026-12-03T11:10:47.802Z",
+  "eb21a3748b53": "2026-12-04T16:54:21.126Z"
 };
 window.KCOIN_TROCAS = [
   {
@@ -17,5 +18,11 @@ window.KCOIN_TROCAS = [
     "nome": "Yasmin R.",
     "turma": "2ª G - Análises Clínicas",
     "quando": "2026-12-03T11:10:47.802Z"
+  },
+  {
+    "id": "eb21a3748b53",
+    "nome": "Emerson A.",
+    "turma": "2ª H - Informática",
+    "quando": "2026-12-04T16:54:21.126Z"
   }
 ];
