@@ -207,6 +207,29 @@
     .kc-faixa .bar > div { height: 100%; background: linear-gradient(90deg, #f4b400, #ffd54f); }
     .badge.kc { background: #fff8e1; color: #7a5600; }
 
+    /* Abas Atividades / Vistos */
+    .abas { display: flex; gap: 8px; margin-bottom: 18px; }
+    .aba { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; font-family: inherit; font-weight: 800; font-size: 15px;
+      color: var(--uk-blue); background: var(--white); border: 2px solid var(--line); border-radius: 12px; padding: 11px 12px; cursor: pointer; }
+    .aba svg { width: 20px; height: 20px; }
+    .aba.ativa { background: var(--uk-blue); color: var(--white); border-color: var(--uk-blue); box-shadow: 3px 3px 0 var(--uk-red); }
+    .aba-n { background: var(--uk-red); color: #fff; border-radius: 999px; font-size: 12px; padding: 1px 8px; }
+    .aba-n:empty { display: none; }
+    .vistos-head h2 { font-size: 24px; font-weight: 800; }
+    .vistos-head p { color: var(--ink-soft); margin: 2px 0 14px; }
+    .bim-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .bim { background: var(--white); border: 2px solid var(--line); border-radius: 16px; padding: 16px 14px; text-align: center; }
+    .bim.atual { border: 3px solid var(--uk-blue); box-shadow: 5px 5px 0 var(--uk-red); }
+    .bim .nome { font-weight: 800; font-size: 14px; color: var(--ink-soft); }
+    .bim .n { font-family: "Bricolage Grotesque", sans-serif; font-size: 44px; font-weight: 800; line-height: 1.1; color: var(--ok); }
+    .bim .n.zero { color: #b8bfd3; }
+    .bim .lbl { font-size: 13px; color: var(--ink-soft); font-weight: 700; }
+    .bim .datas { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; }
+    .bim .datas span { background: var(--ok-bg); color: var(--ok); border-radius: 6px; font-size: 12px; font-weight: 800; padding: 2px 6px; }
+    .vistos-total { margin-top: 16px; background: var(--uk-blue); color: #fff; border-radius: 14px; padding: 14px 18px; font-weight: 800; font-size: 17px; display: flex; justify-content: space-between; }
+    .vistos-dica { color: var(--ink-soft); font-size: 14px; margin-top: 10px; }
+    @media (max-width: 680px) { .bim-grid { grid-template-columns: 1fr 1fr; } .aba { font-size: 14px; padding: 10px 8px; } }
+
     /* ---------- Semana atual ---------- */
     .week {
       background: var(--white);
@@ -382,6 +405,26 @@
 
     <div class="kc-faixa" id="kcFaixa"><span class="txt" id="kcTxt"></span><div class="bar"><div id="kcBar" style="width:0%"></div></div><span class="txt" id="kcMeta"></span></div>
 
+    <nav class="abas" role="tablist">
+      <button class="aba ativa" data-sec="secAtividades" role="tab">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7z"/></svg>
+        Atividades</button>
+      <button class="aba" data-sec="secVistos" role="tab">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/><path d="M9 8.5l1.8 1.8L14 7"/></svg>
+        Vistos no caderno <span class="aba-n" id="abaVistosN"></span></button>
+    </nav>
+
+    <section id="secVistos" style="display:none">
+      <div class="vistos-head">
+        <h2>Vistos no caderno</h2>
+        <p id="vistosAno"></p>
+      </div>
+      <div class="bim-grid" id="bimGrid"></div>
+      <div class="vistos-total" id="vistosTotal"></div>
+      <p class="vistos-dica">Cada visto que o professor dá no seu caderno aparece aqui.</p>
+    </section>
+
+    <div id="secAtividades">
     <!-- Semana atual -->
     <section class="empty-week" id="emptyWeek">
       <h2>Nenhuma atividade por enquanto</h2>
@@ -417,6 +460,7 @@
     <div class="past" id="pastList"></div>
 
     <div class="next">A próxima revisão sai no sábado, <strong id="nextDate"></strong>.</div>
+    </div>
   </main>
 
   <div class="toast" id="toast"></div>
@@ -445,6 +489,7 @@
   <script>/* Carrega sempre a versão mais nova (o GitHub Pages guarda cópias por até 10 minutos) */
   document.write('<script src="semanas.js?v=' + Date.now() + '"><\/script>');</script>
   <script>document.write('<script src="kcoin.js?v=' + Date.now() + '"><\/script>');</script>
+  <script>document.write('<script src="vistos.js?v=' + Date.now() + '"><\/script>');</script>
   <script>document.write('<script src="servidor.js?v=' + Date.now() + '"><\/script>');</script>
   <script>
     /* ============================================================
@@ -627,6 +672,33 @@
       el.addEventListener("click", () => { window.location.href = "atividades.html?semana=" + encodeURIComponent(s.id); });
       pastEl.appendChild(el);
     });
+
+    // ---- Vistos no caderno ----
+    (function () {
+      const todos = window.VISTOS || {};
+      const meus = {};
+      Object.keys(todos).forEach(k => { const arr = (todos[k] || {})[aluno.usuario]; if (arr && arr.length) meus[k] = arr; });
+      const anos = Object.keys(meus).map(k => k.split("-")[0]);
+      const ano = anos.length ? anos.sort().pop() : String(new Date().getFullYear());
+      const atualBim = Object.keys(meus).filter(k => k.startsWith(ano + "-")).map(k => k.split("-")[1]).sort().pop();
+      let total = 0;
+      document.getElementById("bimGrid").innerHTML = ["1", "2", "3", "4"].map(b => {
+        const arr = meus[ano + "-" + b] || []; total += arr.length;
+        const cont = {}; arr.forEach(d => { cont[d] = (cont[d] || 0) + 1; });
+        const datas = Object.keys(cont).sort().map(d => d.split("-").reverse().join("/") + (cont[d] > 1 ? " ×" + cont[d] : ""));
+        return '<div class="bim' + (b === atualBim ? " atual" : "") + '"><div class="nome">' + b + 'º bimestre</div>' +
+          '<div class="n' + (arr.length ? "" : " zero") + '">' + arr.length + '</div><div class="lbl">' + (arr.length === 1 ? "visto" : "vistos") + '</div>' +
+          (datas.length ? '<div class="datas">' + datas.map(d => '<span>' + d + '</span>').join("") + '</div>' : '') + '</div>';
+      }).join("");
+      document.getElementById("vistosAno").textContent = "Ano letivo " + ano;
+      document.getElementById("vistosTotal").innerHTML = '<span>Total no ano</span><span>' + total + (total === 1 ? " visto" : " vistos") + '</span>';
+      document.getElementById("abaVistosN").textContent = total ? total : "";
+    })();
+    document.querySelectorAll(".aba").forEach(b => b.addEventListener("click", () => {
+      document.querySelectorAll(".aba").forEach(x => x.classList.toggle("ativa", x === b));
+      document.getElementById("secAtividades").style.display = b.dataset.sec === "secAtividades" ? "" : "none";
+      document.getElementById("secVistos").style.display = b.dataset.sec === "secVistos" ? "" : "none";
+    }));
 
     // ---- Próximo sábado ----
     (function () {

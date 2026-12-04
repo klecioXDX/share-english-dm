@@ -1,0 +1,3 @@
+/* Share English DM: vistos no caderno.
+   { "ANO-BIMESTRE": { "id_do_aluno": ["MM-DD", ...] } }. Atualizado pela área do professor (aba Vistos). */
+window.VISTOS = {};

@@ -176,6 +176,28 @@
     .livre-item b { display: block; }
     .livre-item small { color: var(--ink-soft); display: block; margin-bottom: 4px; }
 
+    /* Vistos */
+    .v-bar { display: grid; grid-template-columns: 110px 150px 1fr 170px; gap: 10px; align-items: end; margin-bottom: 14px; }
+    .v-bar label { font-size: 13px; }
+    .v-aviso { display: none; background: var(--warn-bg); color: var(--warn); border-radius: 10px; padding: 10px 14px; font-size: 14px; font-weight: 700; margin-bottom: 12px; }
+    .v-aviso.show { display: block; }
+    .v-lista { display: flex; flex-direction: column; }
+    .v-row { display: grid; grid-template-columns: 1fr 64px 44px 120px; gap: 10px; align-items: center; padding: 9px 4px; border-top: 1px solid var(--line); }
+    .v-row:first-child { border-top: none; }
+    .v-row.hoje { background: #f0f8f3; }
+    .v-nome { font-weight: 700; }
+    .v-nome small { display: block; color: var(--ok); font-weight: 800; font-size: 12px; }
+    .v-num { font-family: "Bricolage Grotesque", sans-serif; font-size: 26px; font-weight: 800; text-align: center; }
+    .v-menos { height: 44px; border-radius: 10px; border: 2px solid var(--line); background: var(--white); color: var(--uk-blue); font-size: 22px; font-weight: 800; cursor: pointer; }
+    .v-menos:disabled { opacity: .35; cursor: default; }
+    .v-mais { height: 44px; border-radius: 10px; border: 2px solid var(--uk-blue); background: var(--ok); color: #fff; font-weight: 800; font-size: 15px; cursor: pointer; box-shadow: 2px 2px 0 var(--uk-blue); }
+    .v-mais:active { transform: translate(1px, 1px); box-shadow: none; }
+    @media (max-width: 760px) {
+      .v-bar { grid-template-columns: 1fr 1fr; }
+      .v-row { grid-template-columns: 1fr 48px 40px 92px; gap: 6px; }
+      .v-num { font-size: 22px; }
+    }
+
     /* Desempenho */
     .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 18px; }
     .kpi { background: var(--white); border: 2px solid var(--line); border-radius: 14px; padding: 14px; }
@@ -279,6 +301,9 @@
     <button class="tab" data-view="vPublicadas">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 13h8M8 16h5"/></svg>
       <span class="lbl">Atividades</span></button>
+    <button class="tab" data-view="vVistos">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/><path d="M9 8.5l1.8 1.8L14 7"/></svg>
+      <span class="lbl">Vistos</span></button>
     <button class="tab" data-view="vKcoin">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="12" cy="12" r="9"/><path d="M10 8v8M10 12l4-4M10 12l4 4" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <span class="lbl">KCOIN</span></button>
@@ -474,6 +499,37 @@
       </div>
     </div>
 
+    <!-- ========== VISTOS ========== -->
+    <div class="view" id="vVistos">
+      <div class="panel main">
+        <h2>Vistos no caderno</h2>
+        <p class="lead">Escolha a turma e toque em <b>+ Visto</b> para cada aluno. Salva sozinho no site, e o aluno vê a quantidade no portal dele.</p>
+        <div class="v-aviso" id="vAviso">O GitHub não está conectado neste aparelho, então os vistos ficam só aqui. Conecte na aba Atividades para eles irem para o site.</div>
+        <div class="v-bar">
+          <div><label for="vAno">Ano</label><input id="vAno" type="number" min="2024" max="2100"></div>
+          <div><label for="vBim">Bimestre</label><select id="vBim"><option value="1">1º bimestre</option><option value="2">2º bimestre</option><option value="3">3º bimestre</option><option value="4">4º bimestre</option></select></div>
+          <div><label for="vTurma">Turma</label><select id="vTurma"></select></div>
+          <div><label for="vData">Data do visto</label><input id="vData" type="date"></div>
+        </div>
+        <div class="row-btns" style="margin-bottom:8px">
+          <span class="count" id="vResumo"></span><span style="flex:1"></span>
+          <button class="btn sec small" id="vTodos">+ Visto para todos</button>
+        </div>
+        <div class="v-lista" id="vLista"></div>
+      </div>
+
+      <div class="panel">
+        <div class="row-btns" style="justify-content:space-between;margin-bottom:10px">
+          <div><h2>Total por bimestre</h2><p class="lead" style="margin:0" id="vTotTitulo"></p></div>
+          <div class="row-btns"><button class="btn sec small" id="vCsv">Baixar planilha (.csv)</button><button class="btn sec small" id="vImprimir">Imprimir</button></div>
+        </div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Aluno</th><th>1º bim.</th><th>2º bim.</th><th>3º bim.</th><th>4º bim.</th><th>Total no ano</th></tr></thead>
+          <tbody id="vTotal"></tbody>
+        </table></div>
+      </div>
+    </div>
+
     <!-- ========== KCOIN ========== -->
     <div class="view" id="vKcoin">
       <div class="panel main">
@@ -601,6 +657,8 @@
   document.write('<script src="semanas.js?v=' + Date.now() + '"><\/script>');</script>
 <script>document.write('<script src="kcoin.js?v=' + Date.now() + '"><\/script>');</script>
 <script>document.write('<script src="servidor.js?v=' + Date.now() + '"><\/script>');</script>
+<script>document.write('<script src="vistos.js?v=' + Date.now() + '"><\/script>');</script>
+<script>document.write('<script src="nomes.js?v=' + Date.now() + '"><\/script>');</script>
 <script>
   /* ============================================================
      CONFIGURAÇÃO
@@ -650,14 +708,44 @@
   function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), 2600); }
 
   /* ---------------- Login ---------------- */
-  function entrarPainel() { $("loginView").style.display = "none"; $("painel").style.display = "block"; iniciarPainel(); }
-  $("loginForm").addEventListener("submit", e => {
+  // Nomes completos: ficam cifrados em nomes.js e só abrem com a senha do professor
+  const NOMES_KEY = "sedm_nomes";
+  const nomesCompletos = ler(NOMES_KEY, {});
+  const b64bytes = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
+  async function decifrarNomes(senha) {
+    const c = window.NOMES_CIFRADOS;
+    if (!c || !window.crypto || !crypto.subtle) return null;
+    const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(senha), "PBKDF2", false, ["deriveKey"]);
+    const chave = await crypto.subtle.deriveKey({ name: "PBKDF2", salt: b64bytes(c.salt), iterations: c.iteracoes, hash: "SHA-256" },
+      base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+    const claro = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64bytes(c.iv) }, chave, b64bytes(c.dados));
+    return JSON.parse(new TextDecoder().decode(claro));
+  }
+  const precisaNomes = () => !!window.NOMES_CIFRADOS && !Object.keys(nomesCompletos).length;
+
+  function entrarPainel() {
+    if (precisaNomes()) {   // sessão antiga, sem os nomes: pede o login de novo uma vez
+      apagar(PROF_KEY);
+      $("loginErr").textContent = "Entre de novo para carregar os nomes completos dos alunos.";
+      $("loginErr").classList.add("show"); return;
+    }
+    $("loginView").style.display = "none"; $("painel").style.display = "block"; iniciarPainel();
+  }
+  $("loginForm").addEventListener("submit", async e => {
     e.preventDefault();
     const u = $("pUser").value.trim().toUpperCase(), s = $("pPass").value;
-    if (u === PROFESSOR.usuario && sha256(u + ":" + s) === PROFESSOR.hash) { gravar(PROF_KEY, { entrou: Date.now() }); entrarPainel(); }
+    if (u === PROFESSOR.usuario && sha256(u + ":" + s) === PROFESSOR.hash) {
+      gravar(PROF_KEY, { entrou: Date.now() });
+      if (precisaNomes()) {
+        try { const m = await decifrarNomes(s); if (m) { gravar(NOMES_KEY, m); location.reload(); return; } }
+        catch (err) { /* sem os nomes completos, segue com os nomes curtos */ }
+      }
+      $("loginErr").classList.remove("show");
+      $("loginView").style.display = "none"; $("painel").style.display = "block"; iniciarPainel();
+    }
     else { $("loginErr").textContent = "Usuário ou senha incorretos."; $("loginErr").classList.add("show"); $("pPass").value = ""; }
   });
-  $("btnSair").addEventListener("click", () => { apagar(PROF_KEY); location.reload(); });
+  $("btnSair").addEventListener("click", () => { apagar(PROF_KEY); apagar(NOMES_KEY); location.reload(); });
 
   /* ---------------- Abas ---------------- */
   document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () => {
@@ -676,7 +764,7 @@
   const extrasSalvos = ler(ALUNOS_KEY, []).filter(a => a.usuario && a.usuario.includes(" "));
   const idsExtras = new Set(extrasSalvos.map(a => a.id).filter(Boolean));
   const BASE = baseBruta.filter(a => !idsExtras.has(a.id))
-    .map(a => ({ nome: a.n, turma: a.t, usuario: null, senha: null, base: true, id: a.id }));
+    .map(a => ({ nome: nomesCompletos[a.id] || a.n, turma: a.t, usuario: null, senha: null, base: true, id: a.id }));
   let alunos = BASE.concat(extrasSalvos);
 
   // Mesma regra do login: sem acento, maiúsculas, sem de/da/do/das/dos/e
@@ -1131,6 +1219,106 @@
     semanas = JSON.parse(PUBLICADO); novosArquivos = []; conteudosNovos = {}; salvarRascunho(); renderAtividades();
   });
 
+  /* ---------------- Vistos no caderno ---------------- */
+  // vistos[ "ANO-BIM" ][ id_do_aluno ] = [ "MM-DD", ... ]  (um item por visto)
+  const VISTOS_RASC = "sedm_vistos_rascunho";
+  let vistos = ler(VISTOS_RASC, null) || JSON.parse(JSON.stringify(window.VISTOS || {}));
+  let timerVistos = null;
+  const hojeISO = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+  (function () {
+    const salvo = ler("sedm_vistos_pref", {});
+    const m = new Date().getMonth() + 1;
+    $("vAno").value = salvo.ano || new Date().getFullYear();
+    $("vBim").value = salvo.bim || (m <= 4 ? "1" : m <= 7 ? "2" : m <= 9 ? "3" : "4");
+    $("vData").value = hojeISO();
+  })();
+  const chaveBim = (bim) => $("vAno").value + "-" + (bim || $("vBim").value);
+  const diaSel = () => ($("vData").value || hojeISO()).slice(5);
+  const listaVistos = (id, bim) => ((vistos[chaveBim(bim)] || {})[id] || []);
+
+  function conteudoVistos() {
+    return "/* Share English DM: vistos no caderno.\n   { \"ANO-BIMESTRE\": { \"id_do_aluno\": [\"MM-DD\", ...] } }. Atualizado pela área do professor (aba Vistos). */\n" +
+      "window.VISTOS = " + JSON.stringify(vistos) + ";\n";
+  }
+  function salvarVistos() {
+    gravar(VISTOS_RASC, vistos);
+    $("vAviso").classList.toggle("show", !ghToken);
+    if (!ghToken) return;
+    clearTimeout(timerVistos);
+    statusGh("busy", "Salvando no site...");
+    timerVistos = setTimeout(() => {
+      const texto = conteudoVistos();
+      publicar("Vistos salvos.", () => salvarNoGitHub("vistos.js", texto, "Vistos no caderno")).then(ok => { if (ok) apagar(VISTOS_RASC); });
+    }, 1500);
+  }
+  function mudarVisto(id, delta) {
+    const k = chaveBim(); vistos[k] = vistos[k] || {};
+    const arr = vistos[k][id] = vistos[k][id] || [];
+    if (delta > 0) arr.push(diaSel());
+    else { const i = arr.lastIndexOf(diaSel()); arr.splice(i >= 0 ? i : arr.length - 1, 1); if (!arr.length) delete vistos[k][id]; }
+    salvarVistos(); renderVistos();
+  }
+
+  function alunosDaTurma(t) { return alunos.filter(a => a.turma === t && a.id).sort((a, b) => a.nome.localeCompare(b.nome, "pt")); }
+
+  function renderVistos() {
+    const ts = turmas(), sel = $("vTurma"), v = sel.value;
+    sel.innerHTML = '<option value="">Escolha a turma...</option>' + ts.map(t => '<option>' + t + '</option>').join("");
+    if (ts.includes(v)) sel.value = v;
+    gravar("sedm_vistos_pref", { ano: $("vAno").value, bim: $("vBim").value });
+    $("vAviso").classList.toggle("show", !ghToken);
+    const lista = alunosDaTurma(sel.value);
+    const dia = diaSel();
+    const deHoje = lista.filter(a => listaVistos(a.id).includes(dia)).length;
+    $("vResumo").textContent = sel.value ? lista.length + " alunos · " + deHoje + " com visto em " + dia.split("-").reverse().join("/") : "";
+    $("vTodos").style.display = lista.length ? "" : "none";
+    $("vLista").innerHTML = lista.length ? "" : '<p class="hint">Escolha a turma para registrar os vistos.</p>';
+    lista.forEach(a => {
+      const arr = listaVistos(a.id), hoje = arr.filter(d => d === dia).length;
+      const row = document.createElement("div");
+      row.className = "v-row" + (hoje ? " hoje" : "");
+      row.innerHTML = '<div class="v-nome">' + a.nome + (hoje ? '<small>✓ ' + (hoje > 1 ? hoje + " vistos" : "visto") + ' neste dia</small>' : '') + '</div>' +
+        '<div class="v-num">' + arr.length + '</div>' +
+        '<button class="v-menos" aria-label="Tirar um visto"' + (arr.length ? '' : ' disabled') + '>−</button>' +
+        '<button class="v-mais">+ Visto</button>';
+      row.querySelector(".v-mais").addEventListener("click", () => mudarVisto(a.id, 1));
+      row.querySelector(".v-menos").addEventListener("click", () => mudarVisto(a.id, -1));
+      $("vLista").appendChild(row);
+    });
+    // Totais por bimestre
+    $("vTotTitulo").textContent = sel.value ? sel.value + " · ano " + $("vAno").value : "Escolha a turma.";
+    $("vTotal").innerHTML = lista.length ? lista.map(a => {
+      const ns = ["1", "2", "3", "4"].map(b => listaVistos(a.id, b).length);
+      return '<tr><td>' + a.nome + '</td>' + ns.map(n => '<td>' + n + '</td>').join("") + '<td><strong>' + ns.reduce((x, y) => x + y, 0) + '</strong></td></tr>';
+    }).join("") : '<tr><td colspan="6" class="empty">Escolha a turma.</td></tr>';
+  }
+  ["vTurma", "vAno", "vBim", "vData"].forEach(id => $(id).addEventListener("change", renderVistos));
+  $("vTodos").addEventListener("click", () => {
+    const lista = alunosDaTurma($("vTurma").value);
+    if (!lista.length || !window.confirm("Dar um visto em " + diaSel().split("-").reverse().join("/") + " para os " + lista.length + " alunos de " + $("vTurma").value + "?")) return;
+    const k = chaveBim(); vistos[k] = vistos[k] || {};
+    lista.forEach(a => { (vistos[k][a.id] = vistos[k][a.id] || []).push(diaSel()); });
+    salvarVistos(); renderVistos();
+  });
+  $("vCsv").addEventListener("click", () => {
+    const lista = alunosDaTurma($("vTurma").value); if (!lista.length) return;
+    const linhas = lista.map(a => { const ns = ["1", "2", "3", "4"].map(b => listaVistos(a.id, b).length); return [a.nome, ...ns, ns.reduce((x, y) => x + y, 0)].join(";"); });
+    const csv = "\uFEFFaluno;1º bimestre;2º bimestre;3º bimestre;4º bimestre;total\n" + linhas.join("\n");
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    link.download = "vistos-" + $("vTurma").value.replace(/[^\w]+/g, "-") + "-" + $("vAno").value + ".csv"; link.click();
+  });
+  $("vImprimir").addEventListener("click", () => {
+    const lista = alunosDaTurma($("vTurma").value); if (!lista.length) return;
+    $("printArea").innerHTML = '<h2 style="font-family:sans-serif;color:#012169">Vistos no caderno · ' + $("vTurma").value + ' · ' + $("vAno").value + '</h2>' +
+      '<table style="width:100%;border-collapse:collapse;font-family:sans-serif;font-size:13px">' +
+      '<tr><th style="text-align:left;border-bottom:2px solid #012169;padding:4px">Aluno</th><th>1º</th><th>2º</th><th>3º</th><th>4º</th><th>Total</th></tr>' +
+      lista.map(a => { const ns = ["1", "2", "3", "4"].map(b => listaVistos(a.id, b).length);
+        return '<tr><td style="border-bottom:1px solid #ccc;padding:4px">' + a.nome + '</td>' + ns.map(n => '<td style="text-align:center;border-bottom:1px solid #ccc">' + n + '</td>').join("") +
+          '<td style="text-align:center;border-bottom:1px solid #ccc"><b>' + ns.reduce((x, y) => x + y, 0) + '</b></td></tr>'; }).join("") + '</table>';
+    window.print();
+  });
+
   /* ---------------- KCOIN ---------------- */
   let kZerados = Object.assign({}, window.KCOIN_ZERADOS || {});
   let kTrocas = (window.KCOIN_TROCAS || []).slice();
@@ -1305,7 +1493,7 @@
   $("dTurma").addEventListener("change", renderDesempenho);
 
   /* ---------------- Início ---------------- */
-  function iniciarPainel() { renderAlunos(); renderSelects(); renderDesempenho(); renderAtividades(); salvarRascunho(); mostrarConexao(); renderKcoin(); mostrarPlan(); if (plan.url) atualizar(); }
+  function iniciarPainel() { renderAlunos(); renderSelects(); renderDesempenho(); renderAtividades(); salvarRascunho(); mostrarConexao(); renderKcoin(); renderVistos(); mostrarPlan(); if (plan.url) atualizar(); }
   if (ler(PROF_KEY, null)) entrarPainel();
 </script>
 </body>
