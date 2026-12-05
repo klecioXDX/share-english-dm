@@ -227,6 +227,13 @@
     .av-item p { white-space: pre-wrap; font-size: 14.5px; margin-top: 4px; }
     .m-mon { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
     .m-mon span { flex: 1; font-weight: 700; }
+    .n-det { margin-top: 14px; border: 2px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+    .n-det summary { cursor: pointer; font-weight: 800; color: var(--uk-blue); }
+    .n-det .n-rot { margin: 10px 0 4px; }
+    .n-grid input.n-med { border-color: var(--uk-blue); color: var(--uk-blue); }
+    .n-grid input.n-med[readonly] { background: #eef2fb; border-color: transparent; color: var(--uk-blue); font-size: 19px; }
+    .n-import { display: none; background: #eef2fb; border-radius: 10px; padding: 10px 14px; font-size: 14px; font-weight: 700; margin-bottom: 12px; }
+    .n-import.show { display: block; }
     .n-rot { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
     .x-bar2 { display: grid; grid-template-columns: 1fr 160px; gap: 10px; margin-bottom: 12px; }
     .x-num { font-size: 22px; }
@@ -624,30 +631,41 @@
     <div class="view" id="vNotas">
       <div class="panel main">
         <h2>Notas bimestrais</h2>
-        <p class="lead">Três notas por bimestre. Digite e pronto: salva sozinho no site, e o aluno vê na aba Notas do portal dele. Cada nota vai protegida: só abre com o login do próprio aluno.</p>
+        <p class="lead">Escolha a turma e digite as 3 notas de cada aluno na tabela. A média do bimestre sai sozinha. Se você já tem as médias numa planilha, use <b>Importar planilha</b>. Tudo salva sozinho no site e o aluno vê na aba Notas do portal dele, protegido pelo login dele.</p>
         <div class="v-aviso" id="nAvisoGh">O GitHub não está conectado neste aparelho, então as notas ficam só aqui. Conecte na aba Atividades para elas irem para o site.</div>
         <div class="v-aviso" id="nAvisoNomes">Para lançar notas, carregue antes o arquivo <b>nomes-alunos-PRIVADO.csv</b> na aba Vistos. As notas são protegidas com o nome completo de cada aluno.</div>
-        <div class="v-bar" style="grid-template-columns:110px 150px 1fr">
+        <div class="v-bar" style="grid-template-columns:110px 150px 1fr 230px">
           <div><label for="nAno">Ano</label><input id="nAno" type="number" min="2024" max="2100"></div>
           <div><label for="nBim">Bimestre</label><select id="nBim"><option value="1">1º bimestre</option><option value="2">2º bimestre</option><option value="3">3º bimestre</option><option value="4">4º bimestre</option></select></div>
           <div><label for="nTurma">Turma</label><select id="nTurma"></select></div>
+          <div><label for="nModo">Média do bimestre</label><select id="nModo"><option value="media">Média das 3 notas</option><option value="soma">Soma das 3 notas</option></select></div>
         </div>
-        <label>Nome de cada nota neste bimestre</label>
-        <div class="n-rot">
-          <input id="nRot1" maxlength="24" placeholder="Nota 1">
-          <input id="nRot2" maxlength="24" placeholder="Nota 2">
-          <input id="nRot3" maxlength="24" placeholder="Nota 3">
-        </div>
-        <div class="row-btns" style="margin-bottom:8px">
+        <div class="row-btns" style="margin-bottom:10px">
           <span class="count" id="nResumo"></span><span style="flex:1"></span>
+          <label class="btn small" for="nImport" style="margin:0;cursor:pointer">Importar planilha (.xlsx ou .csv)</label>
+          <input type="file" id="nImport" accept=".xlsx,.csv" style="display:none">
           <button class="btn sec small" id="nCsv">Baixar planilha (.csv)</button>
           <button class="btn sec small" id="nImprimir">Imprimir</button>
         </div>
+        <div class="n-import" id="nImportRes"></div>
         <div class="table-wrap"><table class="n-grid">
-          <thead><tr><th>Aluno</th><th id="nTh1">Nota 1</th><th id="nTh2">Nota 2</th><th id="nTh3">Nota 3</th><th>Média (soma)</th></tr></thead>
+          <thead><tr><th>Aluno</th><th id="nTh1">Nota 1</th><th id="nTh2">Nota 2</th><th id="nTh3">Nota 3</th><th>Média do bimestre</th></tr></thead>
           <tbody id="nLista"></tbody>
         </table></div>
-        <p class="hint" style="margin-top:8px">Use números de 0 a 10 (vírgula ou ponto). Deixe em branco a nota que ainda não existe. A média é a soma das 3 notas e aparece também para o aluno.</p>
+        <p class="hint" style="margin-top:8px">Notas de 0 a 10 (vírgula ou ponto). Com as notas digitadas, a média é calculada. Sem notas, dá para digitar a média direto na última coluna.</p>
+        <details class="n-det">
+          <summary>Dar nome às 3 notas deste bimestre (opcional)</summary>
+          <p class="hint">Ex.: Prova, Trabalho, Participação. Esses nomes aparecem no topo da tabela e para o aluno.</p>
+          <div class="n-rot">
+            <input id="nRot1" maxlength="24" placeholder="Nota 1">
+            <input id="nRot2" maxlength="24" placeholder="Nota 2">
+            <input id="nRot3" maxlength="24" placeholder="Nota 3">
+          </div>
+        </details>
+        <details class="n-det">
+          <summary>Como deve ser a planilha para importar</summary>
+          <p class="hint">Pode ser a sua planilha de notas gerais: uma aba por turma, com o nome da turma na aba (ex.: "2ª I - Informática"), uma coluna <b>Aluno</b> com o nome completo e colunas <b>1º bim</b>, <b>2º bim</b>, <b>3º bim</b>, <b>4º bim</b> com as médias. As outras colunas e abas são ignoradas. Num .csv de uma turma só, escolha a turma acima antes de importar. As médias vão para o ano escolhido acima.</p>
+        </details>
       </div>
     </div>
 
@@ -1632,12 +1650,13 @@
   });
 
   /* ---------------- Notas bimestrais ---------------- */
-  // NOTAS[ "ANO-BIM" ][ id ] = { iv, c }  ->  c = [n1, n2, n3] cifrado com a chave do aluno
+  // NOTAS[ "ANO-BIM" ][ id ] = { iv, c }  ->  c = { n: [n1, n2, n3], m: média importada/digitada } cifrado com a chave do aluno
   const NOTAS_RASC = "sedm_notas_rascunho";
-  let notasC = ler(NOTAS_RASC, null) || { notas: JSON.parse(JSON.stringify(window.NOTAS || {})), rotulos: JSON.parse(JSON.stringify(window.NOTAS_ROTULOS || {})) };
+  let notasC = ler(NOTAS_RASC, null) || { notas: JSON.parse(JSON.stringify(window.NOTAS || {})), rotulos: JSON.parse(JSON.stringify(window.NOTAS_ROTULOS || {})), modo: window.NOTAS_MODO || "media" };
+  if (!notasC.modo) notasC.modo = window.NOTAS_MODO || "media";
   let timerNotas = null;
   const hexBytes = h => Uint8Array.from(h.match(/../g).map(x => parseInt(x, 16)));
-  const bytesB64 = b => btoa(String.fromCharCode.apply(null, b));
+  const bytesB64 = b => { let s = ""; for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return btoa(s); };
   const chavesCache = {};
   function nomeCompletoDe(a) { return a.base ? nomesCompletos[a.id] : a.usuario; }
   async function chaveDoAluno(a) {
@@ -1646,22 +1665,35 @@
     const hex = sha256("sedm-notas|" + normalizarLoginP(nome) + ":" + normalizarLoginP(nome.trim().split(/\s+/).pop()));
     return chavesCache[a.id] = await crypto.subtle.importKey("raw", hexBytes(hex), "AES-GCM", false, ["encrypt", "decrypt"]);
   }
+  const VAZIO = () => ({ n: [null, null, null], m: null });
+  const temNotas = r => r && r.n.some(v => typeof v === "number");
+  // Lê o registro do aluno: { n: [3 notas], m: média direta } ; null se não deu para abrir
   async function lerNotas(a, k) {
-    const reg = (notasC.notas[k] || {})[a.id]; if (!reg) return [null, null, null];
+    const reg = (notasC.notas[k] || {})[a.id]; if (!reg) return VAZIO();
     const chave = await chaveDoAluno(a); if (!chave) return null;
-    try { const claro = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64bytes(reg.iv) }, chave, b64bytes(reg.c)); return JSON.parse(new TextDecoder().decode(claro)); }
-    catch (e) { return null; }
+    try {
+      const claro = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64bytes(reg.iv) }, chave, b64bytes(reg.c))));
+      return Array.isArray(claro) ? { n: claro.concat([null, null, null]).slice(0, 3), m: null } : { n: (claro.n || []).concat([null, null, null]).slice(0, 3), m: typeof claro.m === "number" ? claro.m : null };
+    } catch (e) { return null; }
   }
-  async function gravarNotas(a, k, valores) {
+  async function gravarNotas(a, k, r) {
     const chave = await chaveDoAluno(a); if (!chave) return false;
     notasC.notas[k] = notasC.notas[k] || {};
-    if (valores.every(v => v === null)) { delete notasC.notas[k][a.id]; }
+    if (!temNotas(r) && r.m === null) { delete notasC.notas[k][a.id]; }
     else {
       const iv = crypto.getRandomValues(new Uint8Array(12));
-      const c = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, chave, new TextEncoder().encode(JSON.stringify(valores))));
+      const c = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, chave, new TextEncoder().encode(JSON.stringify({ n: r.n, m: r.m }))));
       notasC.notas[k][a.id] = { iv: bytesB64(iv), c: bytesB64(c) };
     }
     return true;
+  }
+  // Média do bimestre: com notas digitadas, calcula; sem notas, usa a média que veio da planilha (ou foi digitada)
+  function mediaDe(r) {
+    if (!r) return null;
+    const ns = r.n.filter(v => typeof v === "number");
+    if (!ns.length) return r.m;
+    const soma = ns.reduce((x, y) => x + y, 0);
+    return notasC.modo === "soma" ? Math.round(soma * 100) / 100 : Math.round(soma / ns.length * 10) / 10;
   }
   function salvarNotasSite() {
     gravar(NOTAS_RASC, notasC);
@@ -1670,8 +1702,8 @@
     clearTimeout(timerNotas);
     statusGh("busy", "Salvando no site...");
     timerNotas = setTimeout(() => {
-      const texto = "/* Share English DM: notas bimestrais.\n   NOTAS: { \"ANO-BIMESTRE\": { \"id_do_aluno\": { \"iv\": ..., \"c\": ... } } }. Cada nota fica cifrada (AES-GCM) com uma chave\n   que só sai do login do próprio aluno (nome completo + sobrenome). NOTAS_ROTULOS: nomes das 3 notas de cada bimestre. */\n" +
-        "window.NOTAS = " + JSON.stringify(notasC.notas) + ";\nwindow.NOTAS_ROTULOS = " + JSON.stringify(notasC.rotulos) + ";\n";
+      const texto = "/* Share English DM: notas bimestrais.\n   NOTAS: { \"ANO-BIMESTRE\": { \"id_do_aluno\": { \"iv\": ..., \"c\": ... } } }. Cada registro fica cifrado (AES-GCM) com uma chave\n   que só sai do login do próprio aluno (nome completo + sobrenome). NOTAS_ROTULOS: nomes das 3 notas de cada bimestre.\n   NOTAS_MODO: \"media\" (média das 3 notas) ou \"soma\". */\n" +
+        "window.NOTAS = " + JSON.stringify(notasC.notas) + ";\nwindow.NOTAS_ROTULOS = " + JSON.stringify(notasC.rotulos) + ";\nwindow.NOTAS_MODO = " + JSON.stringify(notasC.modo) + ";\n";
       publicar("Notas salvas.", () => salvarNoGitHub("notas.js", texto, "Notas bimestrais")).then(ok => { if (ok) apagar(NOTAS_RASC); });
     }, 1500);
   }
@@ -1685,48 +1717,64 @@
   const rotulos = () => (notasC.rotulos[nChave()] || ["", "", ""]).map((r, i) => r || "Nota " + (i + 1));
   const lerNum = t => { t = String(t).trim().replace(",", "."); if (t === "") return null; const v = Number(t); return isFinite(v) && v >= 0 && v <= 10 ? Math.round(v * 100) / 100 : NaN; };
   const fmtNota = v => v === null || v === undefined ? "" : String(v).replace(".", ",");
-  const somaNotas = vs => { const ns = (vs || []).filter(v => typeof v === "number" && isFinite(v)); return ns.length ? Math.round(ns.reduce((a, b) => a + b, 0) * 100) / 100 : null; };
   let renderNotasId = 0;
   async function renderNotas() {
     const meu = ++renderNotasId;
     const ts = turmas(), sel = $("nTurma"), v = sel.value;
     sel.innerHTML = '<option value="">Escolha a turma...</option>' + ts.map(t => '<option>' + t + '</option>').join("");
     if (ts.includes(v)) sel.value = v;
+    $("nModo").value = notasC.modo;
     gravar("sedm_notas_pref", { ano: $("nAno").value, bim: $("nBim").value });
     $("nAvisoGh").classList.toggle("show", !ghToken);
     const rs = (notasC.rotulos[nChave()] || ["", "", ""]);
     [1, 2, 3].forEach(i => { if (document.activeElement !== $("nRot" + i)) $("nRot" + i).value = rs[i - 1] || ""; $("nTh" + i).textContent = rotulos()[i - 1]; });
     const lista = alunosDaTurma(sel.value);
-    const semNome = lista.filter(a => !nomeCompletoDe(a)).length;
-    $("nAvisoNomes").classList.toggle("show", semNome > 0);
+    $("nAvisoNomes").classList.toggle("show", lista.some(a => !nomeCompletoDe(a)));
     const k = nChave();
     const valores = await Promise.all(lista.map(a => lerNotas(a, k)));
     if (meu !== renderNotasId) return;
-    const resumo = () => { const n = valores.filter(vs => vs && vs.some(x => x !== null)).length; $("nResumo").textContent = sel.value ? lista.length + " alunos · " + n + " com nota neste bimestre" : ""; };
+    const resumo = () => { const n = valores.filter(r => r && (temNotas(r) || r.m !== null)).length; $("nResumo").textContent = sel.value ? lista.length + " alunos · " + n + " com nota neste bimestre" : ""; };
     resumo();
-    $("nLista").innerHTML = lista.length ? "" : '<tr><td colspan="5" class="empty">Escolha a turma.</td></tr>';
+    $("nLista").innerHTML = lista.length ? "" : '<tr><td colspan="5" class="empty">Escolha a turma para digitar as notas.</td></tr>';
     lista.forEach((a, idx) => {
-      const vs = valores[idx], bloqueado = !nomeCompletoDe(a) || vs === null;
+      const r = valores[idx], bloqueado = !nomeCompletoDe(a) || r === null;
       const tr = document.createElement("tr");
-      tr.innerHTML = '<td>' + a.nome + (vs === null && nomeCompletoDe(a) ? ' <span class="tag-none">não abriu</span>' : '') + '</td>' +
-        [0, 1, 2].map(i => '<td style="text-align:center"><input inputmode="decimal" data-i="' + i + '" value="' + (vs ? fmtNota(vs[i]) : "") + '"' + (bloqueado ? " disabled" : "") + '></td>').join("") +
-        '<td class="n-media" style="text-align:center;font-weight:800;font-size:18px;color:var(--uk-blue)">' + fmtNota(somaNotas(vs)) + '</td>';
-      const ins = [...tr.querySelectorAll("input")];
+      tr.innerHTML = '<td>' + a.nome + (r === null && nomeCompletoDe(a) ? ' <span class="tag-none">não abriu</span>' : '') + '</td>' +
+        [0, 1, 2].map(i => '<td style="text-align:center"><input inputmode="decimal" value="' + (r ? fmtNota(r.n[i]) : "") + '"' + (bloqueado ? " disabled" : "") + '></td>').join("") +
+        '<td style="text-align:center"><input class="n-med" inputmode="decimal"' + (bloqueado ? " disabled" : "") + '></td>';
+      const ins = [...tr.querySelectorAll("input")], notasIn = ins.slice(0, 3), medIn = ins[3];
+      const atual = r ? { n: r.n.slice(), m: r.m } : VAZIO();
+      const mostrarMedia = () => {
+        const calc = temNotas(atual);
+        medIn.readOnly = calc; medIn.title = calc ? "Calculada a partir das notas" : "Digite a média direto, se não tiver as notas";
+        if (document.activeElement !== medIn) medIn.value = fmtNota(mediaDe(atual));
+      };
+      mostrarMedia();
       let t = null;
-      ins.forEach(inp => inp.addEventListener("input", () => {
+      const salvar = () => {
         clearTimeout(t);
-        const nums = ins.map(x => lerNum(x.value));
-        ins.forEach((x, i) => { x.classList.toggle("erro", Number.isNaN(nums[i])); x.classList.remove("salvo"); });
-        if (nums.some(n => Number.isNaN(n))) return;
-        tr.querySelector(".n-media").textContent = fmtNota(somaNotas(nums));
         t = setTimeout(async () => {
-          if (await gravarNotas(a, k, nums)) { valores[idx] = nums; resumo(); ins.forEach(x => x.classList.add("salvo")); salvarNotasSite(); }
+          if (await gravarNotas(a, k, atual)) { valores[idx] = { n: atual.n.slice(), m: atual.m }; resumo(); ins.forEach(x => x.classList.add("salvo")); salvarNotasSite(); }
         }, 600);
+      };
+      notasIn.forEach((inp, i) => inp.addEventListener("input", () => {
+        const v = lerNum(inp.value);
+        inp.classList.toggle("erro", Number.isNaN(v)); ins.forEach(x => x.classList.remove("salvo"));
+        if (Number.isNaN(v)) { clearTimeout(t); return; }
+        atual.n[i] = v; mostrarMedia(); salvar();
       }));
+      medIn.addEventListener("input", () => {
+        if (medIn.readOnly) return;
+        const v = lerNum(medIn.value);
+        medIn.classList.toggle("erro", Number.isNaN(v)); ins.forEach(x => x.classList.remove("salvo"));
+        if (Number.isNaN(v)) { clearTimeout(t); return; }
+        atual.m = v; salvar();
+      });
       $("nLista").appendChild(tr);
     });
   }
   ["nTurma", "nAno", "nBim"].forEach(id => $(id).addEventListener("change", renderNotas));
+  $("nModo").addEventListener("change", () => { notasC.modo = $("nModo").value; renderNotas(); salvarNotasSite(); toast($("nModo").value === "soma" ? "A média agora é a soma das 3 notas." : "A média agora é a média das 3 notas."); });
   [1, 2, 3].forEach(i => $("nRot" + i).addEventListener("input", () => {
     notasC.rotulos[nChave()] = [1, 2, 3].map(j => $("nRot" + j).value.trim());
     [1, 2, 3].forEach(j => $("nTh" + j).textContent = rotulos()[j - 1]);
@@ -1735,24 +1783,126 @@
   async function tabelaNotas() {
     const lista = alunosDaTurma($("nTurma").value), k = nChave();
     const vs = await Promise.all(lista.map(a => lerNotas(a, k)));
-    return lista.map((a, i) => [a.nome].concat((vs[i] || [null, null, null]).map(fmtNota), [fmtNota(somaNotas(vs[i]))]));
+    return lista.map((a, i) => [a.nome].concat((vs[i] || VAZIO()).n.map(fmtNota), [fmtNota(mediaDe(vs[i]))]));
   }
   $("nCsv").addEventListener("click", async () => {
-    if (!$("nTurma").value) return;
+    if (!$("nTurma").value) return toast("Escolha a turma.");
     const linhas = await tabelaNotas();
-    const csv = "\uFEFFaluno;" + rotulos().join(";") + ";média" + "\n" + linhas.map(l => l.join(";")).join("\n");
+    const csv = "﻿aluno;" + rotulos().join(";") + ";média\n" + linhas.map(l => l.join(";")).join("\n");
     const link = document.createElement("a");
     link.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
     link.download = "notas-" + $("nTurma").value.replace(/[^\w]+/g, "-") + "-" + nChave() + "bim.csv"; link.click();
   });
   $("nImprimir").addEventListener("click", async () => {
-    if (!$("nTurma").value) return;
+    if (!$("nTurma").value) return toast("Escolha a turma.");
     const linhas = await tabelaNotas();
     $("printArea").innerHTML = '<h2 style="font-family:sans-serif;color:#012169">Notas · ' + $("nTurma").value + ' · ' + $("nBim").value + 'º bimestre de ' + $("nAno").value + '</h2>' +
       '<table style="width:100%;border-collapse:collapse;font-family:sans-serif;font-size:13px"><tr><th style="text-align:left;border-bottom:2px solid #012169;padding:4px">Aluno</th>' +
       rotulos().concat(["Média"]).map(r => '<th style="border-bottom:2px solid #012169">' + r + '</th>').join("") + '</tr>' +
       linhas.map(l => '<tr>' + l.map((c, i) => '<td style="border-bottom:1px solid #ccc;padding:4px;' + (i ? "text-align:center" : "") + '">' + c + '</td>').join("") + '</tr>').join("") + '</table>';
     window.print();
+  });
+
+  // ---- Importar planilha de médias (.xlsx lido aqui mesmo, sem programa extra; ou .csv) ----
+  async function lerZip(buf) {
+    const dv = new DataView(buf), u8 = new Uint8Array(buf), arquivos = {};
+    let fim = -1;
+    for (let i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 70000); i--) if (dv.getUint32(i, true) === 0x06054b50) { fim = i; break; }
+    if (fim < 0) throw new Error("não é um .xlsx");
+    let p = dv.getUint32(fim + 16, true);
+    const total = dv.getUint16(fim + 10, true);
+    for (let e = 0; e < total; e++) {
+      const metodo = dv.getUint16(p + 10, true), tam = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), off = dv.getUint32(p + 42, true);
+      const nome = new TextDecoder().decode(u8.subarray(p + 46, p + 46 + nl));
+      arquivos[nome] = { metodo, tam, off };
+      p += 46 + nl + xl + cl;
+    }
+    return async nome => {
+      const f = arquivos[nome]; if (!f) return null;
+      const ini = f.off + 30 + dv.getUint16(f.off + 26, true) + dv.getUint16(f.off + 28, true);
+      const dados = u8.subarray(ini, ini + f.tam);
+      if (f.metodo === 0) return new TextDecoder().decode(dados);
+      return await new Response(new Blob([dados]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text();
+    };
+  }
+  const colNum = ref => { const l = ref.replace(/\d+/g, ""); let n = 0; for (const c of l) n = n * 26 + c.charCodeAt(0) - 64; return n - 1; };
+  async function lerXlsx(buf) {
+    const abrir = await lerZip(buf), xml = t => new DOMParser().parseFromString(t, "application/xml");
+    const wb = xml(await abrir("xl/workbook.xml")), rels = xml(await abrir("xl/_rels/workbook.xml.rels") || "<r/>");
+    const alvo = {}; [...rels.getElementsByTagName("Relationship")].forEach(r => alvo[r.getAttribute("Id")] = r.getAttribute("Target"));
+    const ssTxt = await abrir("xl/sharedStrings.xml");
+    const ss = ssTxt ? [...xml(ssTxt).getElementsByTagName("si")].map(si => [...si.getElementsByTagName("t")].map(t => t.textContent).join("")) : [];
+    const abas = [];
+    for (const sh of wb.getElementsByTagName("sheet")) {
+      const rid = sh.getAttribute("r:id") || sh.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "id");
+      let caminho = (alvo[rid] || "").replace(/^\/?xl\//, "").replace(/^\//, "");
+      const txt = await abrir("xl/" + caminho); if (!txt) continue;
+      const linhas = [];
+      for (const row of xml(txt).getElementsByTagName("row")) {
+        const l = [];
+        for (const c of row.getElementsByTagName("c")) {
+          const tipo = c.getAttribute("t"), v = c.getElementsByTagName("v")[0];
+          let val = v ? v.textContent : "";
+          if (tipo === "s") val = ss[Number(val)] || "";
+          else if (tipo === "inlineStr") val = [...c.getElementsByTagName("t")].map(t => t.textContent).join("");
+          else if (tipo !== "str" && val !== "" && !isNaN(Number(val))) val = Number(val);
+          l[colNum(c.getAttribute("r") || "A")] = val;
+        }
+        linhas.push(l);
+      }
+      abas.push({ nome: sh.getAttribute("name"), linhas });
+    }
+    return abas;
+  }
+  function lerCsv(txt) {
+    txt = txt.replace(/^﻿/, "");
+    const sep = (txt.split("\n")[0].match(/;/g) || []).length >= (txt.split("\n")[0].match(/,/g) || []).length ? ";" : ",";
+    return [{ nome: "", linhas: txt.split(/\r?\n/).filter(l => l.trim()).map(l => l.split(sep).map(c => c.replace(/^"|"$/g, "").trim())) }];
+  }
+  $("nImport").addEventListener("change", async e => {
+    const arq = e.target.files[0]; e.target.value = ""; if (!arq) return;
+    const res = $("nImportRes"); res.classList.add("show"); res.textContent = "Lendo a planilha...";
+    try {
+      const abas = /\.csv$/i.test(arq.name) ? lerCsv(await arq.text()) : await lerXlsx(await arq.arrayBuffer());
+      const ts = turmas(), ano = $("nAno").value;
+      const codigo = t => (String(t).match(/^\s*([123])\s*[ªºa°]?\s*([A-Z])\b/i) || []).slice(1).join("").toUpperCase();
+      let medias = 0, alunosOk = new Set(), naoAchei = [], turmasUsadas = new Set(), comNotas = 0, saiu = 0;
+      const todosPorNome = {}; alunos.forEach(a => { const n = nomeCompletoDe(a); if (n) todosPorNome[normalizarLoginP(n)] = a; });
+      for (const aba of abas) {
+        let turma = ts.find(t => t === aba.nome.trim()) || ts.find(t => codigo(t) && codigo(t) === codigo(aba.nome));
+        if (!turma && abas.length === 1) turma = $("nTurma").value;
+        if (!turma) continue;
+        const hIdx = aba.linhas.findIndex(l => (l || []).some(c => /^\s*(aluno|nome)/i.test(String(c || ""))));
+        if (hIdx < 0) continue;
+        const cab = aba.linhas[hIdx].map(c => String(c || ""));
+        const colAluno = cab.findIndex(c => /^\s*(aluno|nome)/i.test(c));
+        const colsBim = {}; cab.forEach((c, i) => { const m = c.match(/([1-4])\s*[ºo°]?\s*bim/i); if (m && !colsBim[m[1]]) colsBim[m[1]] = i; });
+        if (!Object.keys(colsBim).length) continue;
+        turmasUsadas.add(turma);
+        const daTurma = alunosDaTurma(turma), porNome = {};
+        daTurma.forEach(a => { const n = nomeCompletoDe(a); if (n) porNome[normalizarLoginP(n)] = a; });
+        for (const l of aba.linhas.slice(hIdx + 1)) {
+          const nome = String((l || [])[colAluno] || "").trim(); if (!nome) continue;
+          if ((l || []).some(c => /remanejad|transferid|desistent|evadid/i.test(String(c || "")))) { saiu++; continue; }
+          const a = porNome[normalizarLoginP(nome)] || todosPorNome[normalizarLoginP(nome)];
+          if (!a) { naoAchei.push(nome + " (" + turma.split(" - ")[0] + ")"); continue; }
+          for (const [bim, col] of Object.entries(colsBim)) {
+            const v = typeof l[col] === "number" ? Math.round(l[col] * 100) / 100 : lerNum(l[col] === undefined ? "" : l[col]);
+            if (v === null || Number.isNaN(v)) continue;
+            const k = ano + "-" + bim, r = await lerNotas(a, k); if (!r) continue;
+            if (temNotas(r)) comNotas++;
+            r.m = v;
+            if (await gravarNotas(a, k, r)) { medias++; alunosOk.add(a.id); }
+          }
+        }
+      }
+      if (!turmasUsadas.size) { res.textContent = "Não achei nenhuma turma com as colunas Aluno e 1º bim ... 4º bim. Veja abaixo como deve ser a planilha."; return; }
+      res.innerHTML = "Importei " + medias + " médias de " + alunosOk.size + " alunos em " + turmasUsadas.size + (turmasUsadas.size > 1 ? " turmas" : " turma") + " (ano " + mEsc(ano) + ")." +
+        (saiu ? "<br>Pulei " + saiu + " linhas de alunos remanejados ou transferidos." : "") +
+        (comNotas ? "<br>" + comNotas + " já tinham as 3 notas digitadas: para esses, continua valendo a média calculada das notas." : "") +
+        (naoAchei.length ? "<br>Não achei no cadastro " + naoAchei.length + ": " + mEsc(naoAchei.slice(0, 12).join(", ")) + (naoAchei.length > 12 ? "..." : "") : "");
+      if (medias) { salvarNotasSite(); renderNotas(); }
+    } catch (err) { res.textContent = "Não consegui ler esse arquivo (" + err.message + "). Salve como .xlsx ou .csv e tente de novo."; }
   });
 
   /* ---------------- Mensagens ---------------- */

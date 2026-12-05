@@ -858,7 +858,7 @@
           const chave = await crypto.subtle.importKey("raw", bytes, "AES-GCM", false, ["decrypt"]);
           for (const k of minhas) {
             const reg = todas[k][aluno.usuario];
-            try { valores[k] = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64(reg.iv) }, chave, b64(reg.c)))); } catch (e) {}
+            try { const cl = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64(reg.iv) }, chave, b64(reg.c)))); valores[k] = Array.isArray(cl) ? { n: cl, m: null } : { n: cl.n || [], m: typeof cl.m === "number" ? cl.m : null }; } catch (e) {}
           }
         } catch (e) {}
         if (minhas.length && !Object.keys(valores).length) document.getElementById("notasAviso").style.display = "block";
@@ -867,10 +867,11 @@
       const esc = t => String(t).replace(/[<>&"]/g, c => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" }[c]));
       const atualBim = Object.keys(valores).filter(k => k.startsWith(ano + "-")).map(k => k.split("-")[1]).sort().pop();
       document.getElementById("notasGrid").innerHTML = ["1", "2", "3", "4"].map(b => {
-        const k = ano + "-" + b, vs = valores[k] || [null, null, null], nomes = rots[k] || [];
+        const k = ano + "-" + b, reg = valores[k] || { n: [], m: null }, vs = [0, 1, 2].map(i => typeof reg.n[i] === "number" ? reg.n[i] : null), nomes = rots[k] || [];
         return '<div class="bim' + (b === atualBim ? " atual" : "") + '"><div class="nome">' + b + 'º bimestre</div><div class="notas3">' +
           [0, 1, 2].map(i => '<div><span>' + esc(nomes[i] || "Nota " + (i + 1)) + '</span><b' + (vs[i] === null || vs[i] === undefined ? ' class="vazia"' : '') + '>' + fmt(vs[i]) + '</b></div>').join("") +
-          (function () { const ns = vs.filter(v => typeof v === "number"); const m = ns.length ? Math.round(ns.reduce((a, b) => a + b, 0) * 100) / 100 : null;
+          (function () { const ns = vs.filter(v => typeof v === "number"), soma = ns.reduce((a, b) => a + b, 0);
+            const m = !ns.length ? reg.m : window.NOTAS_MODO === "soma" ? Math.round(soma * 100) / 100 : Math.round(soma / ns.length * 10) / 10;
             return '<div class="media"><span>Média</span><b' + (m === null ? ' class="vazia"' : '') + '>' + fmt(m) + '</b></div>'; })() +
           '</div></div>';
       }).join("");
