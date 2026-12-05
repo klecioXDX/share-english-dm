@@ -610,7 +610,6 @@
   <script>document.write('<script src="kcoin.js?v=' + Date.now() + '"><\/script>');</script>
   <script>document.write('<script src="vistos.js?v=' + Date.now() + '"><\/script>');</script>
   <script>document.write('<script src="extras.js?v=' + Date.now() + '"><\/script>');</script>
-  <script>document.write('<script src="notas.js?v=' + Date.now() + '"><\/script>');</script>
   <script>document.write('<script src="servidor.js?v=' + Date.now() + '"><\/script>');</script>
   <script>document.write('<script src="alunos.js?v=' + Date.now() + '"><\/script>');</script>
   <script>document.write('<script src="monitores.js?v=' + Date.now() + '"><\/script>');</script>
@@ -842,39 +841,38 @@
       document.getElementById("abaExtrasN").textContent = total ? fmt(total) : "";
     })();
 
-    // ---- Notas bimestrais (cada aluno só abre as próprias, com a chave do login) ----
-    (async function () {
-      const todas = window.NOTAS || {}, rots = window.NOTAS_ROTULOS || {};
-      const minhas = Object.keys(todas).filter(k => (todas[k] || {})[aluno.usuario]);
-      const anos = minhas.concat(Object.keys(rots)).map(k => k.split("-")[0]);
-      const ano = anos.length ? anos.sort().pop() : String(new Date().getFullYear());
-      document.getElementById("notasAno").textContent = "Ano letivo " + ano;
-      const valores = {};
-      if (minhas.length && !aluno.k) document.getElementById("notasAviso").style.display = "block";
-      if (aluno.k && crypto.subtle) {
-        try {
-          const bytes = Uint8Array.from(aluno.k.match(/../g).map(x => parseInt(x, 16)));
-          const b64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
-          const chave = await crypto.subtle.importKey("raw", bytes, "AES-GCM", false, ["decrypt"]);
-          for (const k of minhas) {
-            const reg = todas[k][aluno.usuario];
-            try { const cl = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64(reg.iv) }, chave, b64(reg.c)))); valores[k] = Array.isArray(cl) ? { n: cl, m: null } : { n: cl.n || [], m: typeof cl.m === "number" ? cl.m : null }; } catch (e) {}
-          }
-        } catch (e) {}
-        if (minhas.length && !Object.keys(valores).length) document.getElementById("notasAviso").style.display = "block";
-      }
+    // ---- Notas bimestrais: vêm da planilha do professor; só chegam as deste aluno, depois de conferir o login ----
+    (function () {
       const fmt = v => (v === null || v === undefined) ? "-" : Number(v).toLocaleString("pt-BR", { maximumFractionDigits: 2 });
       const esc = t => String(t).replace(/[<>&"]/g, c => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" }[c]));
-      const atualBim = Object.keys(valores).filter(k => k.startsWith(ano + "-")).map(k => k.split("-")[1]).sort().pop();
-      document.getElementById("notasGrid").innerHTML = ["1", "2", "3", "4"].map(b => {
-        const k = ano + "-" + b, reg = valores[k] || { n: [], m: null }, vs = [0, 1, 2].map(i => typeof reg.n[i] === "number" ? reg.n[i] : null), nomes = rots[k] || [];
-        return '<div class="bim' + (b === atualBim ? " atual" : "") + '"><div class="nome">' + b + 'º bimestre</div><div class="notas3">' +
-          [0, 1, 2].map(i => '<div><span>' + esc(nomes[i] || "Nota " + (i + 1)) + '</span><b' + (vs[i] === null || vs[i] === undefined ? ' class="vazia"' : '') + '>' + fmt(vs[i]) + '</b></div>').join("") +
-          (function () { const ns = vs.filter(v => typeof v === "number"), soma = ns.reduce((a, b) => a + b, 0);
-            const m = !ns.length ? reg.m : window.NOTAS_MODO === "soma" ? Math.round(soma * 100) / 100 : Math.round(soma / ns.length * 10) / 10;
-            return '<div class="media"><span>Média</span><b' + (m === null ? ' class="vazia"' : '') + '>' + fmt(m) + '</b></div>'; })() +
-          '</div></div>';
-      }).join("");
+      const CACHE = "sedm_notas_" + aluno.usuario;
+      function desenhar(d) {
+        const valores = {}; Object.keys(d.notas || {}).forEach(k => { if (d.notas[k]) valores[k] = d.notas[k]; });
+        const rots = d.rotulos || {};
+        const anos = Object.keys(valores).concat(Object.keys(rots)).map(k => k.split("-")[0]);
+        const ano = anos.length ? anos.sort().pop() : String(new Date().getFullYear());
+        document.getElementById("notasAno").textContent = "Ano letivo " + ano;
+        const atualBim = Object.keys(valores).filter(k => k.startsWith(ano + "-")).map(k => k.split("-")[1]).sort().pop();
+        document.getElementById("notasGrid").innerHTML = ["1", "2", "3", "4"].map(b => {
+          const k = ano + "-" + b, reg = valores[k] || { n: [], m: null }, vs = [0, 1, 2].map(i => typeof (reg.n || [])[i] === "number" ? reg.n[i] : null), nomes = rots[k] || [];
+          const ns = vs.filter(v => v !== null), soma = ns.reduce((x, y) => x + y, 0);
+          const m = !ns.length ? (typeof reg.m === "number" ? reg.m : null) : d.modo === "soma" ? Math.round(soma * 100) / 100 : Math.round(soma / ns.length * 10) / 10;
+          return '<div class="bim' + (b === atualBim ? " atual" : "") + '"><div class="nome">' + b + 'º bimestre</div><div class="notas3">' +
+            [0, 1, 2].map(i => '<div><span>' + esc(nomes[i] || "Nota " + (i + 1)) + '</span><b' + (vs[i] === null ? ' class="vazia"' : '') + '>' + fmt(vs[i]) + '</b></div>').join("") +
+            '<div class="media"><span>Média</span><b' + (m === null ? ' class="vazia"' : '') + '>' + fmt(m) + '</b></div></div></div>';
+        }).join("");
+      }
+      let guardado = null; try { guardado = JSON.parse(localStorage.getItem(CACHE)); } catch (e) {}
+      desenhar(guardado || {});
+      if (!aluno.c || !window.SEDM_SERVIDOR) { document.getElementById("notasAviso").style.display = "block"; return; }
+      fetch(window.SEDM_SERVIDOR, { method: "POST", body: JSON.stringify({ acao: "minhasNotas", id: aluno.usuario, c: aluno.c }) })
+        .then(r => r.json()).then(r => {
+          if (r.erro === "login") { document.getElementById("notasAviso").style.display = "block"; return; }
+          if (!r.ok) return;
+          const d = { notas: r.notas || {}, modo: r.modo, rotulos: r.rotulos || {} };
+          try { localStorage.setItem(CACHE, JSON.stringify(d)); } catch (e) {}
+          desenhar(d);
+        }).catch(() => {});
     })();
 
     document.querySelectorAll(".aba").forEach(b => b.addEventListener("click", () => {
