@@ -234,6 +234,8 @@
     .bim .notas3 { margin-top: 6px; text-align: left; font-size: 13px; }
     .bim .notas3 div { border-top: 1px dashed var(--line); padding: 6px 0; display: flex; justify-content: space-between; gap: 6px; color: var(--ink-soft); font-weight: 700; }
     .bim .notas3 b { font-family: "Bricolage Grotesque", sans-serif; font-size: 20px; color: var(--uk-blue); }
+    .bim .notas3 div.media { border-top: 2px solid var(--uk-blue); color: var(--uk-blue); }
+    .bim .notas3 div.media b { color: var(--uk-red); font-size: 22px; }
     .bim .notas3 b.vazia { color: #b8bfd3; font-size: 16px; }
     .notas-aviso { background: var(--white); border: 2px dashed var(--line); border-radius: 14px; padding: 16px; font-weight: 700; color: var(--ink-soft); margin-bottom: 12px; display: none; }
     /* ---------- Mensagens ---------- */
@@ -268,6 +270,17 @@
     .balao p { white-space: pre-wrap; word-wrap: break-word; font-size: 15px; margin-top: 2px; }
     .responder { display: flex; gap: 8px; margin-top: 4px; }
     .responder textarea { flex: 1; min-height: 44px; border: 2px solid var(--line); border-radius: 12px; padding: 8px 10px; font: inherit; font-size: 15px; resize: vertical; }
+    .notif-tit { font-family: "Bricolage Grotesque", sans-serif; font-size: 19px; font-weight: 800; color: var(--uk-blue); margin: 6px 0 10px; }
+    .aviso { background: var(--white); border: 2px solid var(--line); border-left: 8px solid var(--uk-blue); border-radius: 14px; padding: 12px 14px; margin-bottom: 12px; }
+    .aviso.novo { border-color: var(--uk-red); border-left-color: var(--uk-red); }
+    .aviso .topo { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12.5px; font-weight: 800; color: var(--ink-soft); }
+    .aviso .tipo { color: #fff; border-radius: 999px; padding: 2px 10px; font-size: 12px; letter-spacing: .3px; }
+    .aviso .tipo.atividade { background: var(--uk-blue); } .aviso .tipo.prova { background: var(--uk-red); }
+    .aviso .tipo.seminario { background: #7b5cd6; } .aviso .tipo.recado { background: #1f9e89; }
+    .aviso .quando-dia { background: #fff4d1; color: #8a6200; border-radius: 999px; padding: 2px 10px; }
+    .aviso h4 { font-size: 17px; font-weight: 800; margin-top: 6px; }
+    .aviso p { white-space: pre-wrap; word-wrap: break-word; font-size: 15px; margin-top: 4px; }
+    .aviso .tag-nova { background: var(--uk-red); color: #fff; border-radius: 999px; padding: 0 7px; font-size: 11px; }
     .msg-vazio { color: var(--ink-soft); font-weight: 700; text-align: center; padding: 18px; }
     .vistos-total { margin-top: 16px; background: var(--uk-blue); color: #fff; border-radius: 14px; padding: 14px 18px; font-weight: 800; font-size: 17px; display: flex; justify-content: space-between; }
     .vistos-dica { color: var(--ink-soft); font-size: 14px; margin-top: 10px; }
@@ -463,8 +476,8 @@
         Notas</button>
       <button class="aba" data-sec="secPergunte" role="tab">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M9.8 9.6a2.3 2.3 0 0 1 4.4.9c0 1.5-2.2 2-2.2 3.2"/><path d="M12 16.6h.01"/></svg>
-        Pergunte <span class="aba-n" id="abaPergN"></span></button>
-      <button class="aba" data-sec="secNotif" role="tab" id="abaNotif" style="display:none">
+        Pergunte</button>
+      <button class="aba" data-sec="secNotif" role="tab" id="abaNotif">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg>
         Notificações <span class="aba-n" id="abaNotifN"></span></button>
     </nav>
@@ -490,9 +503,13 @@
 
     <section id="secNotif" style="display:none">
       <div class="vistos-head">
-        <h2>Notificações de monitor</h2>
-        <p>Dúvidas que os colegas mandaram para você. Responda por aqui.</p>
+        <h2>Notificações</h2>
+        <p>Avisos do professor para a sua turma e respostas às suas mensagens.</p>
       </div>
+      <div class="notas-aviso" id="notifAviso">Para ver as notificações, toque em Sair e entre de novo com seu nome e sobrenome.</div>
+      <h3 class="notif-tit">Avisos do professor</h3>
+      <div id="avisosLista"></div>
+      <h3 class="notif-tit" id="notifMsgTit">Mensagens</h3>
       <div id="notifConversas"></div>
     </section>
 
@@ -853,6 +870,8 @@
         const k = ano + "-" + b, vs = valores[k] || [null, null, null], nomes = rots[k] || [];
         return '<div class="bim' + (b === atualBim ? " atual" : "") + '"><div class="nome">' + b + 'º bimestre</div><div class="notas3">' +
           [0, 1, 2].map(i => '<div><span>' + esc(nomes[i] || "Nota " + (i + 1)) + '</span><b' + (vs[i] === null || vs[i] === undefined ? ' class="vazia"' : '') + '>' + fmt(vs[i]) + '</b></div>').join("") +
+          (function () { const ns = vs.filter(v => typeof v === "number"); const m = ns.length ? Math.round(ns.reduce((a, b) => a + b, 0) * 100) / 100 : null;
+            return '<div class="media"><span>Média</span><b' + (m === null ? ' class="vazia"' : '') + '>' + fmt(m) + '</b></div>'; })() +
           '</div></div>';
       }).join("");
     })();
@@ -1079,11 +1098,24 @@
         (MON.includes(id) || id === eu) ? '<div class="mini">' + avDe(id) + '</div>' : '<div class="mini">' + esc(nomeDe(id).charAt(0)) + '</div>';
       const quando = iso => { const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) + " " + d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }); };
 
-      if (souMonitor) document.getElementById("abaNotif").style.display = "";
-      if (!podeFalar) document.getElementById("msgAviso").style.display = "block";
+      if (!podeFalar) { document.getElementById("msgAviso").style.display = "block"; document.getElementById("notifAviso").style.display = "block"; }
+      document.getElementById("notifMsgTit").textContent = souMonitor ? "Dúvidas dos colegas e respostas" : "Respostas às suas mensagens";
+      const LIDOS = "sedm_avisos_lidos_" + eu;
+      let avisos = [], avLidos = []; try { avLidos = JSON.parse(localStorage.getItem(LIDOS)) || []; } catch (e) {}
+      const TIPO_NOME = { atividade: "Atividade", prova: "Prova", seminario: "Seminário", recado: "Recado" };
+      const diaSem = iso => { const d = new Date(iso + "T12:00:00"); return isNaN(d) ? "" : d.toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit" }); };
+      function renderAvisos() {
+        const box = document.getElementById("avisosLista");
+        if (!avisos.length) { box.innerHTML = '<div class="msg-vazio">Nenhum aviso para a sua turma.</div>'; return; }
+        box.innerHTML = avisos.slice().sort((a, b) => b.quando.localeCompare(a.quando)).slice(0, 30).map(a =>
+          '<div class="aviso' + (avLidos.includes(a.id) ? "" : " novo") + '"><div class="topo"><span class="tipo ' + esc(a.tipo) + '">' + esc(TIPO_NOME[a.tipo] || "Recado") + '</span>' +
+          (a.data ? '<span class="quando-dia">Para ' + esc(diaSem(a.data)) + '</span>' : '') + '<span>' + quando(a.quando) + '</span>' +
+          (avLidos.includes(a.id) ? '' : '<span class="tag-nova">novo</span>') + '</div>' +
+          (a.titulo ? '<h4>' + esc(a.titulo) + '</h4>' : '') + (a.texto ? '<p>' + esc(a.texto) + '</p>' : '') + '</div>').join("");
+      }
 
       async function chamar(corpo) {
-        const r = await fetch(URL_S, { method: "POST", body: JSON.stringify(Object.assign({ id: eu, c: aluno.c }, corpo)) });
+        const r = await fetch(URL_S, { method: "POST", body: JSON.stringify(Object.assign({ id: eu, c: aluno.c, turma: aluno.turma }, corpo)) });
         return r.json();
       }
 
@@ -1161,14 +1193,21 @@
         });
       }
       const minhas = () => conversas(m => m.de === eu);
-      const recebidas = () => conversas(m => m.de !== eu && m.para.includes(eu));
+      const recebidas = () => conversas(m => (m.de !== eu && m.para.includes(eu)) || (m.de === eu && msgs.some(r => r.resposta_a === m.id && r.de !== eu)));
       const conta = cvs => cvs.reduce((n, cv) => n + [cv.raiz].concat(cv.resp).filter(naoLida).length, 0);
       let abaAtual = "secAtividades";
       function render() {
         renderLista("minhasConversas", minhas(), "Você ainda não mandou nenhuma mensagem.");
-        renderLista("notifConversas", recebidas(), "Nenhuma dúvida por enquanto.");
-        document.getElementById("abaPergN").textContent = conta(minhas()) || "";
-        document.getElementById("abaNotifN").textContent = conta(recebidas()) || "";
+        renderLista("notifConversas", recebidas(), souMonitor ? "Nenhuma dúvida por enquanto." : "Nenhuma resposta por enquanto.");
+        renderAvisos();
+        document.getElementById("abaNotifN").textContent = (conta(recebidas()) + avisos.filter(a => !avLidos.includes(a.id)).length) || "";
+      }
+      function marcarAvisos() {
+        const novos = avisos.filter(a => !avLidos.includes(a.id)).map(a => a.id);
+        if (!novos.length) return;
+        avLidos = avLidos.concat(novos).slice(-300);
+        try { localStorage.setItem(LIDOS, JSON.stringify(avLidos)); } catch (e) {}
+        setTimeout(render, 4000);
       }
       function marcarLidas(cvs) {
         const ids = []; cvs.forEach(cv => [cv.raiz].concat(cv.resp).forEach(m => { if (naoLida(m)) ids.push(m.id); }));
@@ -1178,12 +1217,12 @@
       }
       async function carregar() {
         if (!podeFalar) return;
-        try { const r = await chamar({ acao: "caixa" }); if (r.ok) { msgs = r.mensagens; render(); if (abaAtual === "secPergunte") marcarLidas(minhas()); if (abaAtual === "secNotif") marcarLidas(recebidas()); } } catch (e) {}
+        try { const r = await chamar({ acao: "caixa" }); if (r.ok) { msgs = r.mensagens; avisos = r.avisos || []; render(); if (abaAtual === "secPergunte") marcarLidas(minhas()); if (abaAtual === "secNotif") { marcarLidas(recebidas()); marcarAvisos(); } } } catch (e) {}
       }
       window.aoAbrirAba = function (sec) {
         abaAtual = sec;
         if (sec === "secPergunte") marcarLidas(minhas());
-        if (sec === "secNotif") marcarLidas(recebidas());
+        if (sec === "secNotif") { marcarLidas(recebidas()); marcarAvisos(); }
       };
       async function carregarAvatares() {
         if (!URL_S || !MON.length) return;

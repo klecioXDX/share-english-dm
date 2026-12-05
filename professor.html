@@ -216,6 +216,15 @@
     .m-bal p { white-space: pre-wrap; word-wrap: break-word; font-size: 15px; margin-top: 2px; }
     .m-resp { display: flex; gap: 8px; }
     .m-resp textarea { flex: 1; min-height: 44px; font-size: 15px; }
+    .av-turmas { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+    .av-turmas label { display: flex; align-items: center; gap: 8px; border: 2px solid var(--line); border-radius: 10px; padding: 8px 10px; font-weight: 700; font-size: 14px; cursor: pointer; margin: 0; color: var(--ink); }
+    .av-turmas label:has(input:checked) { border-color: var(--uk-blue); background: #eef2fb; }
+    .av-turmas input { width: 18px; height: 18px; }
+    .av-item { border: 2px solid var(--line); border-left: 7px solid var(--uk-blue); border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; }
+    .av-item.prova { border-left-color: var(--uk-red); } .av-item.seminario { border-left-color: #7b5cd6; } .av-item.recado { border-left-color: #1f9e89; }
+    .av-item .topo { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 12.5px; font-weight: 800; color: var(--ink-soft); }
+    .av-item b { font-size: 16px; color: var(--ink); }
+    .av-item p { white-space: pre-wrap; font-size: 14.5px; margin-top: 4px; }
     .m-mon { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
     .m-mon span { flex: 1; font-weight: 700; }
     .n-rot { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
@@ -635,10 +644,10 @@
           <button class="btn sec small" id="nImprimir">Imprimir</button>
         </div>
         <div class="table-wrap"><table class="n-grid">
-          <thead><tr><th>Aluno</th><th id="nTh1">Nota 1</th><th id="nTh2">Nota 2</th><th id="nTh3">Nota 3</th></tr></thead>
+          <thead><tr><th>Aluno</th><th id="nTh1">Nota 1</th><th id="nTh2">Nota 2</th><th id="nTh3">Nota 3</th><th>Média (soma)</th></tr></thead>
           <tbody id="nLista"></tbody>
         </table></div>
-        <p class="hint" style="margin-top:8px">Use números de 0 a 10 (vírgula ou ponto). Deixe em branco a nota que ainda não existe.</p>
+        <p class="hint" style="margin-top:8px">Use números de 0 a 10 (vírgula ou ponto). Deixe em branco a nota que ainda não existe. A média é a soma das 3 notas e aparece também para o aluno.</p>
       </div>
     </div>
 
@@ -651,6 +660,7 @@
         <div class="m-sub">
           <button class="on" data-m="mPara">Para você <span class="tab-n" id="mParaN"></span></button>
           <button data-m="mTodas">Todas as conversas</button>
+          <button data-m="mAvisos">Avisar turmas</button>
           <button data-m="mMon">Monitores</button>
           <span style="flex:1"></span>
           <button id="mAtualizar">Atualizar</button>
@@ -659,6 +669,25 @@
         <div id="mTodas" style="display:none">
           <div style="max-width:320px;margin-bottom:12px"><label for="mTurma">Turma de quem mandou</label><select id="mTurma"></select></div>
           <div id="mTodasLista"></div>
+        </div>
+        <div id="mAvisos" style="display:none">
+          <p class="hint" style="margin-bottom:12px">O aviso aparece na aba Notificações do portal de cada aluno das turmas marcadas.</p>
+          <div class="v-bar" style="grid-template-columns:180px 1fr 170px">
+            <div><label for="avTipo">Tipo</label><select id="avTipo"><option value="atividade">Atividade</option><option value="prova">Prova</option><option value="seminario">Seminário</option><option value="recado">Mensagem / recado</option></select></div>
+            <div><label for="avTitulo">Título</label><input id="avTitulo" maxlength="120" placeholder="Ex.: Prova do 4º bimestre"></div>
+            <div><label for="avData">Para o dia (opcional)</label><input id="avData" type="date"></div>
+          </div>
+          <label for="avTexto">Mensagem</label>
+          <textarea id="avTexto" maxlength="1500" rows="4" placeholder="Ex.: Conteúdo: simple past e vocabulário da unidade 5. Tragam caneta azul ou preta." style="width:100%;margin-bottom:12px"></textarea>
+          <label>Turmas que recebem</label>
+          <div class="av-turmas" id="avTurmas"></div>
+          <div class="row-btns" style="margin:12px 0 18px">
+            <button class="btn sec small" id="avTodas">Marcar todas</button>
+            <span style="flex:1"></span>
+            <button class="btn" id="avEnviar">Enviar aviso</button>
+          </div>
+          <h3 style="font-size:17px;margin-bottom:8px">Avisos enviados</h3>
+          <div id="avLista"></div>
         </div>
         <div id="mMon" style="display:none">
           <div class="v-aviso" id="mMonAviso">O GitHub não está conectado neste aparelho. Conecte na aba Atividades para mudar a lista de monitores no site.</div>
@@ -1656,6 +1685,7 @@
   const rotulos = () => (notasC.rotulos[nChave()] || ["", "", ""]).map((r, i) => r || "Nota " + (i + 1));
   const lerNum = t => { t = String(t).trim().replace(",", "."); if (t === "") return null; const v = Number(t); return isFinite(v) && v >= 0 && v <= 10 ? Math.round(v * 100) / 100 : NaN; };
   const fmtNota = v => v === null || v === undefined ? "" : String(v).replace(".", ",");
+  const somaNotas = vs => { const ns = (vs || []).filter(v => typeof v === "number" && isFinite(v)); return ns.length ? Math.round(ns.reduce((a, b) => a + b, 0) * 100) / 100 : null; };
   let renderNotasId = 0;
   async function renderNotas() {
     const meu = ++renderNotasId;
@@ -1674,12 +1704,13 @@
     if (meu !== renderNotasId) return;
     const resumo = () => { const n = valores.filter(vs => vs && vs.some(x => x !== null)).length; $("nResumo").textContent = sel.value ? lista.length + " alunos · " + n + " com nota neste bimestre" : ""; };
     resumo();
-    $("nLista").innerHTML = lista.length ? "" : '<tr><td colspan="4" class="empty">Escolha a turma.</td></tr>';
+    $("nLista").innerHTML = lista.length ? "" : '<tr><td colspan="5" class="empty">Escolha a turma.</td></tr>';
     lista.forEach((a, idx) => {
       const vs = valores[idx], bloqueado = !nomeCompletoDe(a) || vs === null;
       const tr = document.createElement("tr");
       tr.innerHTML = '<td>' + a.nome + (vs === null && nomeCompletoDe(a) ? ' <span class="tag-none">não abriu</span>' : '') + '</td>' +
-        [0, 1, 2].map(i => '<td style="text-align:center"><input inputmode="decimal" data-i="' + i + '" value="' + (vs ? fmtNota(vs[i]) : "") + '"' + (bloqueado ? " disabled" : "") + '></td>').join("");
+        [0, 1, 2].map(i => '<td style="text-align:center"><input inputmode="decimal" data-i="' + i + '" value="' + (vs ? fmtNota(vs[i]) : "") + '"' + (bloqueado ? " disabled" : "") + '></td>').join("") +
+        '<td class="n-media" style="text-align:center;font-weight:800;font-size:18px;color:var(--uk-blue)">' + fmtNota(somaNotas(vs)) + '</td>';
       const ins = [...tr.querySelectorAll("input")];
       let t = null;
       ins.forEach(inp => inp.addEventListener("input", () => {
@@ -1687,6 +1718,7 @@
         const nums = ins.map(x => lerNum(x.value));
         ins.forEach((x, i) => { x.classList.toggle("erro", Number.isNaN(nums[i])); x.classList.remove("salvo"); });
         if (nums.some(n => Number.isNaN(n))) return;
+        tr.querySelector(".n-media").textContent = fmtNota(somaNotas(nums));
         t = setTimeout(async () => {
           if (await gravarNotas(a, k, nums)) { valores[idx] = nums; resumo(); ins.forEach(x => x.classList.add("salvo")); salvarNotasSite(); }
         }, 600);
@@ -1703,12 +1735,12 @@
   async function tabelaNotas() {
     const lista = alunosDaTurma($("nTurma").value), k = nChave();
     const vs = await Promise.all(lista.map(a => lerNotas(a, k)));
-    return lista.map((a, i) => [a.nome].concat((vs[i] || [null, null, null]).map(fmtNota)));
+    return lista.map((a, i) => [a.nome].concat((vs[i] || [null, null, null]).map(fmtNota), [fmtNota(somaNotas(vs[i]))]));
   }
   $("nCsv").addEventListener("click", async () => {
     if (!$("nTurma").value) return;
     const linhas = await tabelaNotas();
-    const csv = "\uFEFFaluno;" + rotulos().join(";") + "\n" + linhas.map(l => l.join(";")).join("\n");
+    const csv = "\uFEFFaluno;" + rotulos().join(";") + ";média" + "\n" + linhas.map(l => l.join(";")).join("\n");
     const link = document.createElement("a");
     link.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
     link.download = "notas-" + $("nTurma").value.replace(/[^\w]+/g, "-") + "-" + nChave() + "bim.csv"; link.click();
@@ -1718,7 +1750,7 @@
     const linhas = await tabelaNotas();
     $("printArea").innerHTML = '<h2 style="font-family:sans-serif;color:#012169">Notas · ' + $("nTurma").value + ' · ' + $("nBim").value + 'º bimestre de ' + $("nAno").value + '</h2>' +
       '<table style="width:100%;border-collapse:collapse;font-family:sans-serif;font-size:13px"><tr><th style="text-align:left;border-bottom:2px solid #012169;padding:4px">Aluno</th>' +
-      rotulos().map(r => '<th style="border-bottom:2px solid #012169">' + r + '</th>').join("") + '</tr>' +
+      rotulos().concat(["Média"]).map(r => '<th style="border-bottom:2px solid #012169">' + r + '</th>').join("") + '</tr>' +
       linhas.map(l => '<tr>' + l.map((c, i) => '<td style="border-bottom:1px solid #ccc;padding:4px;' + (i ? "text-align:center" : "") + '">' + c + '</td>').join("") + '</tr>').join("") + '</table>';
     window.print();
   });
@@ -1769,7 +1801,44 @@
       box.appendChild(d);
     });
   }
-  let mSubAtual = "mPara";
+  let mSubAtual = "mPara", mAvisos = [];
+  const AV_TIPOS = { atividade: "Atividade", prova: "Prova", seminario: "Seminário", recado: "Recado" };
+  function renderAvisosProf() {
+    const ts = turmas(), box = $("avTurmas");
+    const marcadas = new Set([...box.querySelectorAll("input:checked")].map(i => i.value));
+    if (box.children.length !== ts.length) box.innerHTML = ts.map(t => '<label><input type="checkbox" value="' + mEsc(t) + '"' + (marcadas.has(t) ? " checked" : "") + '>' + mEsc(t) + '</label>').join("");
+    const lista = mAvisos.slice().sort((a, b) => b.quando.localeCompare(a.quando));
+    $("avLista").innerHTML = lista.length ? "" : '<p class="empty">Nenhum aviso enviado.</p>';
+    lista.forEach(a => {
+      const d = document.createElement("div"); d.className = "av-item " + a.tipo;
+      const dia = a.data ? new Date(a.data + "T12:00:00").toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit" }) : "";
+      d.innerHTML = '<div class="topo"><span>' + mEsc(AV_TIPOS[a.tipo] || "Recado") + '</span>' + (dia ? '<span>· para ' + mEsc(dia) + '</span>' : '') + '<span>· enviado ' + mQuando(a.quando) + '</span><span style="flex:1"></span><button class="btn sec small">Apagar</button></div>' +
+        (a.titulo ? '<b>' + mEsc(a.titulo) + '</b>' : '') + (a.texto ? '<p>' + mEsc(a.texto) + '</p>' : '') +
+        '<div class="hint" style="margin-top:4px">Turmas: ' + mEsc(a.turmas.length === turmas().length ? "todas" : a.turmas.map(t => t.split(" - ")[0]).join(", ")) + '</div>';
+      const b = d.querySelector("button");
+      b.addEventListener("click", async () => {
+        if (b.dataset.conf !== "1") { b.dataset.conf = "1"; b.textContent = "Confirmar apagar"; setTimeout(() => { b.dataset.conf = ""; b.textContent = "Apagar"; }, 4000); return; }
+        b.disabled = true;
+        try { const r = await mChamar({ acao: "apagarAviso", id: a.id }); if (r.ok) { toast("Aviso apagado."); await mCarregar(); } } catch (e) { toast("Sem conexão com a planilha."); b.disabled = false; }
+      });
+      $("avLista").appendChild(d);
+    });
+  }
+  $("avTodas").addEventListener("click", () => { const is = [...$("avTurmas").querySelectorAll("input")]; const todas = is.every(i => i.checked); is.forEach(i => i.checked = !todas); $("avTodas").textContent = todas ? "Marcar todas" : "Desmarcar todas"; });
+  $("avEnviar").addEventListener("click", async () => {
+    const turmasM = [...$("avTurmas").querySelectorAll("input:checked")].map(i => i.value);
+    const titulo = $("avTitulo").value.trim(), texto = $("avTexto").value.trim();
+    if (!mUrl()) return toast("Ligue a planilha na aba Desempenho primeiro.");
+    if (!titulo && !texto) return toast("Escreva o título ou a mensagem.");
+    if (!turmasM.length) return toast("Marque pelo menos uma turma.");
+    $("avEnviar").disabled = true;
+    try {
+      const r = await mChamar({ acao: "aviso", tipo: $("avTipo").value, titulo, texto, data: $("avData").value, turmas: turmasM });
+      if (r.ok) { toast("Aviso enviado para " + turmasM.length + (turmasM.length > 1 ? " turmas." : " turma.")); $("avTitulo").value = ""; $("avTexto").value = ""; $("avData").value = ""; await mCarregar(); }
+      else toast("Não deu para enviar (" + (r.erro || "erro") + ").");
+    } catch (e) { toast("Sem conexão com a planilha."); }
+    $("avEnviar").disabled = false;
+  });
   function renderMensagens() {
     $("mAviso").classList.toggle("show", !mUrl());
     const para = mConversas(m => m.para.includes("prof"));
@@ -1779,7 +1848,7 @@
     mRenderLista("mTodasLista", mConversas(m => !sel.value || (mAluno(m.de) && mAluno(m.de).t === sel.value)), false, "Nenhuma conversa ainda.");
     const n = para.reduce((t, cv) => t + [cv.raiz].concat(cv.resp).filter(mNaoLida).length, 0);
     $("mTabN").textContent = n || ""; $("mParaN").textContent = n || "";
-    renderMonitores();
+    renderMonitores(); renderAvisosProf();
   }
   function mMarcarLidas() {
     const ids = mMsgs.filter(mNaoLida).map(m => m.id);
@@ -1789,7 +1858,7 @@
   }
   async function mCarregar() {
     if (!mUrl()) { renderMensagens(); return; }
-    try { const r = await mChamar({ acao: "caixa" }); if (r.ok) { mMsgs = r.mensagens || []; renderMensagens(); mMarcarLidas(); } } catch (e) {}
+    try { const r = await mChamar({ acao: "caixa" }); if (r.ok) { mMsgs = r.mensagens || []; mAvisos = r.avisos || []; renderMensagens(); mMarcarLidas(); } } catch (e) {}
   }
   document.querySelectorAll(".m-sub button[data-m]").forEach(b => b.addEventListener("click", () => {
     mSubAtual = b.dataset.m;
