@@ -232,6 +232,8 @@
     .av-item .topo { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 12.5px; font-weight: 800; color: var(--ink-soft); }
     .av-item b { font-size: 16px; color: var(--ink); }
     .av-item p { white-space: pre-wrap; font-size: 14.5px; margin-top: 4px; }
+    .m-apagar { display: flex; justify-content: flex-end; margin-top: 8px; }
+    .m-apagar .perigo { background: var(--uk-red); color: #fff; border-color: var(--uk-red); }
     .m-mon { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
     .m-mon span { flex: 1; font-weight: 700; }
     .ap-fundo { display: none; position: fixed; inset: 0; background: rgba(1, 20, 60, .55); z-index: 900; align-items: center; justify-content: center; padding: 16px; }
@@ -1947,9 +1949,20 @@
       const d = document.createElement("div");
       d.className = "m-conv" + ([cv.raiz].concat(cv.resp).some(mNaoLida) ? " nova" : "");
       d.innerHTML = [cv.raiz].concat(cv.resp).map(m => mBalao(m, cv.raiz)).join("") +
-        (responder ? '<div class="m-resp"><textarea maxlength="600" placeholder="Responder para ' + mEsc(mNome(cv.raiz.de).split(" ")[0]) + '..."></textarea><button class="btn small">Enviar</button></div>' : "");
+        (responder ? '<div class="m-resp"><textarea maxlength="600" placeholder="Responder para ' + mEsc(mNome(cv.raiz.de).split(" ")[0]) + '..."></textarea><button class="btn small m-enviar">Enviar</button></div>' : "") +
+        '<div class="m-apagar"><button class="btn sec small">Apagar conversa</button></div>';
+      const ap = d.querySelector(".m-apagar button");
+      ap.addEventListener("click", async () => {
+        if (ap.dataset.conf !== "1") { ap.dataset.conf = "1"; ap.textContent = "Tocar de novo para apagar"; ap.classList.add("perigo"); setTimeout(() => { ap.dataset.conf = ""; ap.textContent = "Apagar conversa"; ap.classList.remove("perigo"); }, 4000); return; }
+        ap.disabled = true; ap.textContent = "Apagando...";
+        try {
+          const r = await mChamar({ acao: "apagarConversa", id: cv.raiz.id });
+          if (r.ok) { toast("Conversa apagada."); mMsgs = mMsgs.filter(m => m.id !== cv.raiz.id && m.resposta_a !== cv.raiz.id); renderMensagens(); }
+          else { toast("Não deu para apagar (" + (r.erro || "erro") + ")."); ap.disabled = false; ap.textContent = "Apagar conversa"; }
+        } catch (e) { toast("Sem conexão com a planilha."); ap.disabled = false; ap.textContent = "Apagar conversa"; }
+      });
       if (responder) {
-        const ta = d.querySelector("textarea"), b = d.querySelector("button");
+        const ta = d.querySelector("textarea"), b = d.querySelector(".m-enviar");
         b.addEventListener("click", async () => {
           const t = ta.value.trim(); if (!t) return; b.disabled = true;
           try { const r = await mChamar({ acao: "enviar", para: [cv.raiz.de], texto: t, resposta_a: cv.raiz.id }); if (r.ok) { toast("Resposta enviada."); await mCarregar(); } else toast("Não deu para enviar (" + (r.erro || "erro") + ")."); }
