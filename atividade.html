@@ -148,6 +148,18 @@
       .head h1 { font-size: 24px; }
       .topbar .title { font-size: 15px; }
     }
+    /* ---- Modo prova ---- */
+    .prova-tag { display: inline-block; background: var(--uk-red); color: #fff; font-weight: 800; font-size: 12px; border-radius: 999px; padding: 3px 10px; margin-left: 6px; }
+    .prova { user-select: none; -webkit-user-select: none; }
+    .prova input, .prova textarea { user-select: text; -webkit-user-select: text; }
+    .regras { margin: 10px 0 16px 20px; line-height: 1.6; }
+    .timer { height: 12px; background: var(--line); border-radius: 999px; overflow: hidden; margin: 6px 0 4px; }
+    .timer > div { height: 100%; background: var(--uk-blue); border-radius: 999px; width: 100%; }
+    .timer.pouco > div { background: var(--uk-red); }
+    .prova-top { display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: 15px; }
+    .prova-top .seg { font-variant-numeric: tabular-nums; font-size: 22px; }
+    .prova .q { border-top: 0; padding-top: 6px; }
+    .saida { background: var(--bad-bg); color: var(--bad); border: 2px solid var(--bad); border-radius: 12px; padding: 10px 12px; font-weight: 700; margin-bottom: 12px; display: none; }
   </style>
 </head>
 <body>
@@ -249,6 +261,7 @@
 
     function montar(a) {
       ativ = a; secao = a.secoes[hab];
+      if (secao.prova) return montarProva(a);
       const H = HABS[hab];
       document.title = "Share English DM | " + H.nome;
       const textoCompleto = a.texto ? a.texto.titulo + ". " + a.texto.paragrafos.join(" ") : "";
@@ -489,8 +502,11 @@
         const r = q.corrigir(); q.travado = true; pontos += r.pontos; total += r.total;
         if (r.total > 0 && r.pontos < r.total) erradas.push((i + 1) + ". " + String(q.q.enunciado || q.q.frase || q.q.correta || "").slice(0, 90));
       });
-      const nota = total ? Math.round(pontos / total * 100) / 10 : null;
       const livres = questoes.filter(q => q.livre && q.valor).map(q => ({ pergunta: q.q.enunciado, resposta: q.valor() }));
+      entregar(pontos, total, erradas, livres, null);
+    }
+    function entregar(pontos, total, erradas, livres, prova) {
+      const nota = total ? Math.round(pontos / total * 100) / 10 : null;
 
       // Guarda o resultado neste aparelho (depois vai também para a planilha do professor)
       const chave = "sedm_res_" + aluno.usuario;
@@ -531,12 +547,13 @@
 
       document.getElementById("acoes").style.display = "none";
       const res = document.getElementById("result");
-      const frase = nota === null ? "Atividade entregue." : nota >= 9 ? "Excellent!" : nota >= 7 ? "Good job!" : nota >= 5 ? "Nice try! Revise o que ficou em vermelho." : "Keep practicing! Revise e tente de novo.";
+      const frase = nota === null ? "Atividade entregue." : nota >= 9 ? "Excellent!" : nota >= 7 ? "Good job!" : prova ? "Keep practicing!" : nota >= 5 ? "Nice try! Revise o que ficou em vermelho." : "Keep practicing! Revise e tente de novo.";
       res.innerHTML = (nota === null ? '<div class="score">✓</div>' : '<div class="score">' + String(nota).replace(".", ",") + '<small>/10</small></div>') +
         '<p>' + frase + (total ? ' Você acertou ' + String(Math.round(pontos * 10) / 10).replace(".", ",") + ' de ' + total + '.' : '') +
-        (livres.length ? ' As respostas livres foram guardadas para o professor.' : '') + '</p>' + kcHtml +
+        (livres.length && !prova ? ' As respostas livres foram guardadas para o professor.' : '') + '</p>' +
+        (prova ? '<p class="instr" style="margin-top:6px">Prova entregue. O professor recebeu a sua nota' + (prova.saidas ? ' e o registro de ' + prova.saidas + (prova.saidas === 1 ? ' saída' : ' saídas') + ' da tela' : '') + '.</p>' : '') + kcHtml +
         '<div class="actions" style="justify-content:center"><a class="btn" href="atividades.html" style="text-decoration:none">Voltar para a semana</a>' +
-        '<button class="btn sec" onclick="location.reload()">Refazer</button></div>';
+        (prova && !prova.refazer ? '' : '<button class="btn sec" onclick="' + (prova ? 'apagarProva();' : '') + 'location.reload()">Refazer</button>') + '</div>';
       res.classList.add("show");
       // Listening: depois de corrigir, libera o texto
       if (hab === "listening" && ativ.texto) {
@@ -545,6 +562,136 @@
         res.after(d);
       }
       res.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+
+    /* ---------- Modo prova: uma questão por vez, com tempo, sem voltar ---------- */
+    let chaveProva = "";
+    function apagarProva() { try { localStorage.removeItem(chaveProva); } catch (e) {} }
+    function montarProva(a) {
+      const P = secao.prova, H = HABS[hab];
+      let tick = null, fechando = false;
+      chaveProva = "sedm_prova_" + aluno.usuario + "_" + idAtiv + "_" + hab;
+      document.title = "Share English DM | Prova de " + H.nome;
+      const lista = [];
+      secao.blocos.forEach(b => b.questoes.forEach(q => lista.push({ q, b })));
+      const segDe = q => q.segundos || P.segundos || 12;
+      const cab = '<div class="head"><div class="icon">' + H.svg + '</div><div><h1>' + H.nome + '<span class="prova-tag">Prova</span></h1><p>' + esc(a.titulo) + ' · ' + esc(a.periodo) + '</p>' +
+        '<span class="kc-tag">' + COIN_SVG + ' Vale até ' + KCOIN_VALOR[hab] + ' KCOIN</span></div></div>';
+      const feita = ((lerJSON("sedm_res_" + aluno.usuario) || {})[idAtiv] || {})[hab];
+      let st = lerJSON(chaveProva);
+      if (feita && !st && P.umaTentativa !== false && !ehTeste) {
+        app.innerHTML = cab + '<div class="card main"><h2>Você já fez esta prova</h2><p style="margin-top:8px">Sua nota: <b>' + (feita.nota === null ? "-" : String(feita.nota).replace(".", ",")) + '</b>. A prova só pode ser feita uma vez.</p>' +
+          '<div class="actions"><a class="btn" href="atividades.html" style="text-decoration:none">Voltar para a semana</a></div></div>';
+        return;
+      }
+      const temTexto = secao.mostrarTexto && a.texto;
+      const textoHtml = temTexto ? '<h3 style="margin-bottom:8px">' + esc(a.texto.titulo) + '</h3>' + a.texto.paragrafos.map(p => '<p>' + esc(p) + '</p>').join("") : "";
+      const tempoTotal = lista.reduce((t, x) => t + segDe(x.q), 0) + (temTexto ? (P.leitura || 0) : 0);
+      if (!st) {
+        app.innerHTML = cab + '<div class="card main prova"><h2>Como funciona a prova</h2><ul class="regras">' +
+          (temTexto && P.leitura ? '<li>Primeiro você tem <b>' + P.leitura + ' segundos</b> para ler o texto.</li>' : '') +
+          '<li>Depois aparecem <b>' + lista.length + ' questões</b>, uma de cada vez. Cada uma tem um tempo marcado na barra.</li>' +
+          '<li>Quando o tempo acaba, a questão fecha sozinha e conta como errada se ficou sem resposta.</li>' +
+          '<li>Não dá para voltar para uma questão anterior.</li>' +
+          '<li>Se você sair desta tela (trocar de aba ou de aplicativo), o professor fica sabendo.</li>' +
+          (P.umaTentativa !== false ? '<li>Você só pode fazer a prova <b>uma vez</b>.</li>' : '') +
+          '</ul><p class="instr">Tempo total: cerca de ' + Math.ceil(tempoTotal / 60) + ' minutos. Escolha um lugar tranquilo e com internet.</p>' +
+          '<div class="actions"><button class="btn" id="btnComecar">Começar a prova</button></div></div>';
+        document.getElementById("btnComecar").addEventListener("click", () => {
+          const ordem = embaralhar(lista.map((x, i) => i));
+          const perms = {};
+          lista.forEach((x, i) => { if (x.q.tipo === "escolha") perms[i] = embaralhar(x.q.opcoes.map((o, j) => j)); });
+          st = { ordem, perms, idx: 0, res: [], tempos: [], saidas: 0, recarregou: 0, fase: temTexto && P.leitura ? "leitura" : "questoes", ate: 0 };
+          gravarJSON(chaveProva, st);
+          rodar();
+        });
+        return;
+      }
+      st.recarregou = (st.recarregou || 0) + 1; st.saidas++;
+      gravarJSON(chaveProva, st);
+      rodar(true);
+
+      function vigiar() {
+        let ultima = 0;
+        const saiu = () => {
+          if (!st || st.fim || Date.now() - ultima < 1500) return;
+          ultima = Date.now(); st.saidas++; gravarJSON(chaveProva, st);
+          const av = document.getElementById("saida");
+          if (av) { av.style.display = "block"; av.textContent = "Saída da tela registrada (" + st.saidas + "). O professor vê esse número junto com a sua nota."; }
+        };
+        document.addEventListener("visibilitychange", () => { if (document.hidden) saiu(); });
+        window.addEventListener("blur", saiu);
+        document.addEventListener("contextmenu", e => e.preventDefault());
+        document.addEventListener("copy", e => e.preventDefault());
+      }
+      function rodar(voltou) {
+        vigiar();
+        if (st.fase === "leitura") leitura(voltou); else questao(voltou);
+      }
+      function barra(total, fim, aoAcabar) {
+        clearInterval(tick);
+        const b = document.querySelector(".timer"), n = document.querySelector(".seg");
+        const passo = () => {
+          const resta = Math.max(0, fim - Date.now());
+          b.firstChild.style.width = (resta / (total * 1000) * 100) + "%";
+          b.classList.toggle("pouco", resta < 4000);
+          n.textContent = Math.ceil(resta / 1000) + "s";
+          if (resta <= 0) { clearInterval(tick); aoAcabar(); }
+        };
+        passo(); tick = setInterval(passo, 100);
+      }
+      function leitura(voltou) {
+        if (!voltou || !st.ate) { st.ate = Date.now() + P.leitura * 1000; gravarJSON(chaveProva, st); }
+        app.innerHTML = cab + '<div class="saida" id="saida"></div><div class="card main prova"><div class="prova-top"><span>Leitura do texto</span><span class="seg"></span></div>' +
+          '<div class="timer"><div></div></div><div class="texto" style="margin-top:12px">' + textoHtml + '</div>' +
+          '<div class="actions"><button class="btn" id="btnJaLi">Já li. Começar as questões</button></div></div>';
+        if (voltou) { const av = document.getElementById("saida"); av.style.display = "block"; av.textContent = "A página foi recarregada. Isso foi registrado como saída da tela."; }
+        const ir = () => { clearInterval(tick); st.fase = "questoes"; st.ate = 0; gravarJSON(chaveProva, st); questao(false); };
+        document.getElementById("btnJaLi").addEventListener("click", ir);
+        barra(P.leitura, st.ate, ir);
+      }
+      function questao(voltou) {
+        if (st.idx >= st.ordem.length) return terminar();
+        const k = st.ordem[st.idx], item = lista[k];
+        let q = item.q;
+        if (q.tipo === "escolha" && st.perms[k]) { const pm = st.perms[k]; q = Object.assign({}, q, { opcoes: pm.map(j => item.q.opcoes[j]), correta: pm.indexOf(item.q.correta) }); }
+        const seg = segDe(q);
+        if (!voltou || !st.ate) { st.ate = Date.now() + seg * 1000; gravarJSON(chaveProva, st); }
+        questoes = [];
+        app.innerHTML = cab + '<div class="saida" id="saida"></div><div class="card main prova"><div class="prova-top"><span>Questão ' + (st.idx + 1) + ' de ' + st.ordem.length + '</span><span class="seg"></span></div>' +
+          '<div class="timer"><div></div></div>' + (item.b.instrucao ? '<p class="instr" style="margin-top:10px">' + esc(item.b.instrucao) + '</p>' : '') +
+          '<div id="qBox"></div><div class="actions"><button class="btn" id="btnProx">' + (st.idx + 1 < st.ordem.length ? 'Confirmar e seguir' : 'Confirmar e entregar') + '</button></div>' +
+          (temTexto && item.b.titulo && /^R1/.test(item.b.titulo) ? '<details class="panel" style="margin-top:12px"><summary>Ver o texto</summary><div class="inner texto">' + textoHtml + '</div></details>' : '') + '</div>';
+        if (voltou) { const av = document.getElementById("saida"); av.style.display = "block"; av.textContent = "A página foi recarregada. Isso foi registrado como saída da tela."; }
+        const el = criarQuestao(q, st.idx + 1);
+        document.getElementById("qBox").appendChild(el);
+        const obj = questoes[questoes.length - 1];
+        const inp = el.querySelector("input.txt");
+        if (inp) { inp.focus(); inp.addEventListener("keydown", e => { if (e.key === "Enter") fechar(); }); }
+        fechando = false;
+        function fechar() {
+          if (fechando) return; fechando = true; clearInterval(tick);
+          obj.travado = true;
+          const r = obj.corrigir();
+          st.res.push({ k, p: r.pontos, t: r.total });
+          st.tempos.push(Math.round((seg * 1000 - Math.max(0, st.ate - Date.now())) / 100) / 10);
+          st.idx++; st.ate = 0; gravarJSON(chaveProva, st);
+          questao(false);
+        }
+        document.getElementById("btnProx").addEventListener("click", fechar);
+        barra(seg, st.ate, fechar);
+      }
+      function terminar() {
+        clearInterval(tick);
+        st.fim = true; gravarJSON(chaveProva, st);
+        let pontos = 0, total = 0; const erradas = [];
+        st.res.forEach((r, i) => { pontos += r.p; total += r.t; if (r.t > 0 && r.p < r.t) { const q = lista[r.k].q; erradas.push((i + 1) + ". " + String(q.enunciado || q.correta || "").slice(0, 90)); } });
+        const media = st.tempos.length ? Math.round(st.tempos.reduce((a, b) => a + b, 0) / st.tempos.length * 10) / 10 : 0;
+        const livres = [{ pergunta: "Registro da prova", resposta: "Saiu da tela: " + st.saidas + " vez(es). Recarregou a página: " + (st.recarregou || 0) + " vez(es). Tempo médio por questão: " + String(media).replace(".", ",") + " s." }];
+        app.innerHTML = cab + '<div class="card result" id="result"></div><div id="acoes"></div>';
+        entregar(pontos, total, erradas, livres, { saidas: st.saidas, refazer: ehTeste || P.umaTentativa === false });
+        apagarProva();
+      }
     }
   </script>
 </body>
