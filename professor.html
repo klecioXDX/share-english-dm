@@ -717,11 +717,19 @@
           <textarea id="avTexto" maxlength="1500" rows="4" placeholder="Ex.: Conteúdo: simple past e vocabulário da unidade 5. Tragam caneta azul ou preta." style="width:100%;margin-bottom:12px"></textarea>
           <label>Turmas que recebem</label>
           <div class="av-turmas" id="avTurmas"></div>
+          <label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-weight:600"><input type="checkbox" id="avPush" checked style="width:auto"> Mandar também como notificação no celular</label>
           <div class="row-btns" style="margin:12px 0 18px">
             <button class="btn sec small" id="avTodas">Marcar todas</button>
             <span style="flex:1"></span>
             <button class="btn" id="avEnviar">Enviar aviso</button>
           </div>
+          <details id="osBox" style="margin:0 0 18px;border:1px solid #d6dbe6;border-radius:12px;padding:10px 14px">
+            <summary style="cursor:pointer;font-weight:700">Notificações no celular (OneSignal): <span id="osStatus">verificando...</span></summary>
+            <p class="hint" style="margin:10px 0">Com a chave do OneSignal guardada, os avisos marcados acima e as atividades novas chegam como notificação no celular dos alunos que tocaram em "Ativar avisos". A chave fica só na sua planilha, nunca no site.</p>
+            <label for="osChave">Chave da API do OneSignal (App API Key)</label>
+            <input id="osChave" type="password" autocomplete="off" placeholder="Cole aqui a chave que começa com os_v2_app_">
+            <div class="row-btns" style="margin-top:10px"><button class="btn small" id="osSalvar">Guardar chave</button><button class="btn sec small" id="osTestar">Mandar teste para todas as turmas</button></div>
+          </details>
           <h3 style="font-size:17px;margin-bottom:8px">Avisos enviados</h3>
           <div id="avLista"></div>
         </div>
@@ -1335,12 +1343,13 @@
       "   Gerado pela área do professor. */\nwindow.SEMANAS = " + JSON.stringify(semanas, null, 2) + ";\n";
   }
   function publicarSemanas() {
-    const instantaneo = JSON.stringify(semanas);
+    const instantaneo = JSON.stringify(semanas), antesPub = JSON.parse(PUBLICADO);
     const arquivosNovos = novosArquivos.filter(f => conteudosNovos[f]);
     return publicar("Atividades atualizadas.", async () => {
       for (const f of arquivosNovos) await salvarNoGitHub(f, conteudosNovos[f], "Nova atividade: " + f);
       await salvarNoGitHub("semanas.js", "/* Share English DM: lista das atividades publicadas e das turmas que recebem cada uma.\n   Gerado pela área do professor. */\nwindow.SEMANAS = " + JSON.stringify(JSON.parse(instantaneo), null, 2) + ";\n", "Atualiza atividades e turmas");
       PUBLICADO = instantaneo;
+      avisarAtividadesNovas(antesPub, JSON.parse(instantaneo));
       arquivosNovos.forEach(f => delete conteudosNovos[f]);
       novosArquivos = novosArquivos.filter(f => !arquivosNovos.includes(f));
       salvarRascunho(); renderAtividades();
@@ -2005,12 +2014,38 @@
     if (!turmasM.length) return toast("Marque pelo menos uma turma.");
     $("avEnviar").disabled = true;
     try {
-      const r = await mChamar({ acao: "aviso", tipo: $("avTipo").value, titulo, texto, data: $("avData").value, turmas: turmasM });
-      if (r.ok) { toast("Aviso enviado para " + turmasM.length + (turmasM.length > 1 ? " turmas." : " turma.")); $("avTitulo").value = ""; $("avTexto").value = ""; $("avData").value = ""; await mCarregar(); }
+      const r = await mChamar({ acao: "aviso", tipo: $("avTipo").value, titulo, texto, data: $("avData").value, turmas: turmasM, push: $("avPush").checked });
+      if (r.ok) { toast("Aviso enviado para " + turmasM.length + (turmasM.length > 1 ? " turmas." : " turma.") + (r.push ? (r.push.ok ? " Notificação no celular enviada." : " A notificação no celular falhou.") : "")); $("avTitulo").value = ""; $("avTexto").value = ""; $("avData").value = ""; await mCarregar(); }
       else toast("Não deu para enviar (" + (r.erro || "erro") + ").");
     } catch (e) { toast("Sem conexão com a planilha."); }
     $("avEnviar").disabled = false;
   });
+  async function osVerificar() {
+    if (!mUrl()) { $("osStatus").textContent = "ligue a planilha primeiro"; return; }
+    try { const r = await mChamar({ acao: "osStatus" }); $("osStatus").textContent = r.ok ? (r.temChave ? "ligadas ✓" : "desligadas (falta a chave)") : "atualize o Apps Script"; }
+    catch (e) { $("osStatus").textContent = "sem conexão"; }
+  }
+  $("osBox").addEventListener("toggle", () => { if ($("osBox").open) osVerificar(); });
+  $("osSalvar").addEventListener("click", async () => {
+    const k = $("osChave").value.trim();
+    if (!k) return toast("Cole a chave do OneSignal.");
+    try { const r = await mChamar({ acao: "osChave", osChave: k }); if (r.ok) { $("osChave").value = ""; toast("Chave guardada na planilha."); osVerificar(); } else toast("A planilha não aceitou a chave (" + (r.erro || "erro") + ")."); }
+    catch (e) { toast("Sem conexão com a planilha."); }
+  });
+  $("osTestar").addEventListener("click", async () => {
+    try { const r = await mChamar({ acao: "push", titulo: "Share English DM", texto: "Teste: os avisos no celular estão funcionando!", turmas: ["todas"] });
+      toast(r.ok ? "Teste enviado. Quem ativou os avisos deve receber agora." : "O teste falhou (" + (r.erro || (r.erros && JSON.stringify(r.erros)) || r.codigo) + ")."); }
+    catch (e) { toast("Sem conexão com a planilha."); }
+  });
+  async function avisarAtividadesNovas(antes, depois) {
+    if (!mUrl()) return;
+    const velho = {}; antes.forEach(sm => velho[sm.arquivo] = sm.turmas || []);
+    for (const sm of depois) {
+      const novas = (sm.turmas || []).filter(t => !(velho[sm.arquivo] || []).includes(t));
+      if (!novas.length) continue;
+      try { await mChamar({ acao: "push", titulo: "Atividade nova: " + sm.titulo, texto: "Já está no Share English DM. Bora revisar!", turmas: novas }); } catch (e) {}
+    }
+  }
   function renderMensagens() {
     $("mAviso").classList.toggle("show", !mUrl());
     const para = mConversas(m => m.para.includes("prof"));
