@@ -2015,11 +2015,17 @@
     $("avEnviar").disabled = true;
     try {
       const r = await mChamar({ acao: "aviso", tipo: $("avTipo").value, titulo, texto, data: $("avData").value, turmas: turmasM, push: $("avPush").checked });
-      if (r.ok) { toast("Aviso enviado para " + turmasM.length + (turmasM.length > 1 ? " turmas." : " turma.") + (r.push ? (r.push.ok ? " Notificação no celular enviada." : " A notificação no celular falhou.") : "")); $("avTitulo").value = ""; $("avTexto").value = ""; $("avData").value = ""; await mCarregar(); }
+      if (r.ok) { toast("Aviso enviado para " + turmasM.length + (turmasM.length > 1 ? " turmas." : " turma.") + (r.push ? " " + msgPush(r.push) : "")); $("avTitulo").value = ""; $("avTexto").value = ""; $("avData").value = ""; await mCarregar(); }
       else toast("Não deu para enviar (" + (r.erro || "erro") + ").");
     } catch (e) { toast("Sem conexão com a planilha."); }
     $("avEnviar").disabled = false;
   });
+  function msgPush(p) {
+    if (p.ok) return "Notificação no celular enviada.";
+    if (p.erro === "semchave") return "Notificação no celular desligada (falta a chave do OneSignal).";
+    if (p.erros && JSON.stringify(p.erros).includes("not subscribed")) return "Ninguém dessas turmas ativou os avisos no celular ainda.";
+    return "A notificação no celular falhou (" + (p.erro || (p.erros && JSON.stringify(p.erros)) || p.codigo) + ").";
+  }
   async function osVerificar() {
     if (!mUrl()) { $("osStatus").textContent = "ligue a planilha primeiro"; return; }
     try { const r = await mChamar({ acao: "osStatus" }); $("osStatus").textContent = r.ok ? (r.temChave ? "ligadas ✓" : "desligadas (falta a chave)") : "atualize o Apps Script"; }
@@ -2034,7 +2040,7 @@
   });
   $("osTestar").addEventListener("click", async () => {
     try { const r = await mChamar({ acao: "push", titulo: "Share English DM", texto: "Teste: os avisos no celular estão funcionando!", turmas: ["todas"] });
-      toast(r.ok ? "Teste enviado. Quem ativou os avisos deve receber agora." : "O teste falhou (" + (r.erro || (r.erros && JSON.stringify(r.erros)) || r.codigo) + ")."); }
+      toast(r.ok ? "Teste enviado. Quem ativou os avisos deve receber agora." : msgPush(r)); }
     catch (e) { toast("Sem conexão com a planilha."); }
   });
   async function avisarAtividadesNovas(antes, depois) {
