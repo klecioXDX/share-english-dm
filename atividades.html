@@ -431,7 +431,13 @@
       .week-head svg.flag { width: 150px; right: -40px; opacity: 0.35; }
       .dots { display: none; }
     }
+    .push-card { background: #fff; border: 2px solid var(--uk-blue); border-radius: 16px; padding: 14px 16px; margin: 0 0 18px; box-shadow: 4px 4px 0 var(--uk-red); }
+    .push-card b { color: var(--uk-blue); font-weight: 800; }
+    .push-card p { margin: 6px 0 10px; font-size: 14px; line-height: 1.45; }
+    .push-card ol { margin: 6px 0 10px 20px; padding: 0; font-size: 14px; line-height: 1.5; }
+    .push-card .ok { color: #1a8a46; font-weight: 800; }
   </style>
+  <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 </head>
 <body>
 
@@ -514,6 +520,10 @@
         <p>Avisos do professor para a sua turma e respostas às suas mensagens.</p>
       </div>
       <div class="notas-aviso" id="notifAviso">Para ver as notificações, toque em Sair e entre de novo com seu nome e sobrenome.</div>
+      <div class="push-card" id="pushCard" style="display:none">
+        <b>Avisos no celular</b>
+        <div id="pushCorpo"></div>
+      </div>
       <h3 class="notif-tit">Avisos do professor</h3>
       <div id="avisosLista"></div>
       <h3 class="notif-tit" id="notifMsgTit">Mensagens</h3>
@@ -1240,6 +1250,65 @@
       renderDestinos(); render(); carregar(); carregarAvatares();
       setInterval(() => { if (!document.hidden) carregar(); }, 60000);
     })();
-  </script>
+  
+    // ===== Avisos no celular (OneSignal) =====
+    (function () {
+      if (MODO_DEMO || !aluno || !aluno.usuario) return;
+      const card = document.getElementById("pushCard"), corpo = document.getElementById("pushCorpo");
+      const ehIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      const naTela = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+      card.style.display = "block";
+      function mostrar(html) { corpo.innerHTML = html; }
+      if (ehIOS && !naTela) {
+        mostrar('<p>No iPhone e no iPad, os avisos só chegam se o site estiver salvo na tela de início:</p>' +
+          '<ol><li>Toque no botão Compartilhar do navegador.</li><li>Toque em <b>Adicionar à Tela de Início</b>.</li>' +
+          '<li>Abra o Share English DM pelo ícone novo e volte aqui na aba Notificações.</li></ol>');
+        return;
+      }
+      if (!("Notification" in window) || !("serviceWorker" in navigator)) {
+        mostrar("<p>Este navegador não recebe avisos. Tente pelo Chrome (Android) ou pelo ícone na tela de início (iPhone).</p>");
+        return;
+      }
+      mostrar("<p>Carregando...</p>");
+      window.OneSignalDeferred = window.OneSignalDeferred || [];
+      OneSignalDeferred.push(async function (OneSignal) {
+        try {
+          await OneSignal.init({
+            appId: "8527d205-9f06-448a-90d1-9e48c5efa6b5",
+            serviceWorkerPath: "share-english-dm/OneSignalSDKWorker.js",
+            serviceWorkerParam: { scope: "/share-english-dm/" },
+            autoResubscribe: true
+          });
+          await OneSignal.login(aluno.usuario);
+          OneSignal.User.addTag("turma", aluno.turma || "");
+        } catch (e) {
+          mostrar("<p>Não foi possível ligar os avisos agora. Tente de novo mais tarde.</p>"); return;
+        }
+        function status() {
+          const perm = OneSignal.Notifications.permission;
+          const inscrito = OneSignal.User.PushSubscription.optedIn;
+          if (perm && inscrito) {
+            mostrar('<p class="ok">Avisos ativados neste aparelho.</p><p>Você vai receber um aviso quando o professor publicar atividade nova, prova, seminário ou recado para a sua turma.</p>');
+          } else if (Notification.permission === "denied") {
+            mostrar("<p>Os avisos estão bloqueados. Libere nas configurações de notificação do aparelho para este site e abra esta aba de novo.</p>");
+          } else {
+            mostrar('<p>Receba um aviso no celular quando o professor publicar atividade nova, prova ou recado.</p>' +
+              '<button class="btn-msg" id="pushAtivar">Ativar avisos</button>');
+            document.getElementById("pushAtivar").onclick = async function () {
+              this.disabled = true;
+              try {
+                await OneSignal.Notifications.requestPermission();
+                if (OneSignal.Notifications.permission && !OneSignal.User.PushSubscription.optedIn) await OneSignal.User.PushSubscription.optIn();
+              } catch (e) {}
+              setTimeout(status, 800);
+            };
+          }
+        }
+        OneSignal.Notifications.addEventListener("permissionChange", function () { setTimeout(status, 500); });
+        OneSignal.User.PushSubscription.addEventListener("change", status);
+        status();
+      });
+    })();
+</script>
 </body>
 </html>
