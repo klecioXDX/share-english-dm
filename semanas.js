@@ -36,17 +36,5 @@ window.SEMANAS = [
       "2ª I - Informática",
       "2ª J - Informática"
     ]
-  },
-  {
-    "id": "2026-12-14-klecioxd",
-    "arquivo": "sem-2026-12-14-klecioxd.js",
-    "semana": "2026-12-14",
-    "periodo": "14 a 18 de dezembro de 2026",
-    "titulo": "What is KlecioXD doing?",
-    "turmas": [
-      "1ª D - Informática",
-      "2ª H - Informática",
-      "2ª I - Informática"
-    ]
   }
 ];
